@@ -107,6 +107,7 @@ def test_what_is_sent_to_claude(db):
     assert call["fallbacks"] == "default" and call["betas"] == ["server-side-fallback-2026-07-01"]
     assert [t["name"] for t in call["tools"]] == ["find_patients", "get_treatment_doctor", "check_available_slots",
                                                   "find_next_available", "create_appointment_request",
+                                                  "list_requests", "cancel_appointment_request",
                                                   "hand_over_to_human"]
     assert call["messages"] == [{"role": "user", "content": "我想洗牙"}]
     system = call["system"]
@@ -135,6 +136,19 @@ def test_history_is_merged_and_starts_with_the_patient(db):
         {"role": "assistant", "content": "Hello! How can I help?"},
         {"role": "user", "content": "我想约\n明天"},
     ]
+
+
+def test_staff_messages_are_marked_in_history(db):
+    c = incoming(db, "Hi", "w1")
+    conv.record_outgoing_message(db, c, Sender.STAFF, "好的哟，已经帮你预约了哦")   # 员工发 = 接手
+    conv.hand_back_to_bot(db, c)
+    conv.record_outgoing_message(db, c, Sender.BOT, "Anything else?")
+    incoming(db, "你好", "w2")
+    claude = FakeClaude(response(text_block("好的")))
+    run(db, c, claude)
+    assert claude.calls[0]["messages"][1] == {
+        "role": "assistant", "content": "[Staff] 好的哟，已经帮你预约了哦\nAnything else?"}
+    assert "never correct" in str(claude.calls[0]["system"])
 
 
 # ---------- 工具 ----------
@@ -304,3 +318,148 @@ def test_ai_settings(monkeypatch):
     monkeypatch.setenv("AI_EFFORT", "turbo")
     with pytest.raises(RuntimeError):
         get_ai_settings()
+
+
+def test_greeting_menu_is_in_one_language(db):
+    c = incoming(db, "你好")
+    claude = FakeClaude(response(text_block("好的")))
+    run(db, c, claude)
+    system = str(claude.calls[0]["system"])
+    assert "only in the person's language" in system
+    assert "Consultation 询问价格" in system and "Konsultasi (tanya harga)" in system
+    assert "One language per message, never two" in system and "do not change the language" in system
+    assert "say only what changes" in system and "at most 3 short lines" in system
+
+
+# ---------- 早上接着回昨晚的消息 ----------
+
+NIGHT = datetime(2026, 10, 20, 14, 0, tzinfo=timezone.utc)        # 马来西亚 10-20 22:00
+
+
+def night_message(db, body="hi", wamid="n1", at=NIGHT):
+    c = incoming(db, body, wamid)
+    db.execute(Message.__table__.update().where(Message.wa_message_id == wamid).values(created_at=at))
+    run(db, c, FakeClaude(), now=at)                                # 晚上：转员工，不送去 AI
+    db.commit()
+    return db.get(Conversation, c.id)
+
+
+def catch_up(db, now=NOW):
+    ran = []
+    out = ai_agent.catch_up(session_factory=lambda: nullcontext(db), now=now,
+                            run=lambda cid, late: ran.append((cid, late)))
+    return out, ran
+
+
+def test_night_message_is_answered_in_the_morning(db, monkeypatch):
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    c = night_message(db)
+    assert (c.mode, c.handover_reason) == (ConversationMode.HUMAN, AFTER_HOURS)
+    assert catch_up(db, now=datetime(2026, 10, 20, 23, 0, tzinfo=timezone.utc)) == ([], [])   # 7AM：还没到
+    out, ran = catch_up(db)                                          # 10AM
+    assert out == [c.id] and ran == [(c.id, True)]
+    c = db.get(Conversation, c.id)
+    assert (c.mode, c.handover_reason) == (ConversationMode.BOT, None)
+    assert catch_up(db) == ([], [])                                  # 只做一次
+
+
+def test_morning_reply_says_sorry(db, monkeypatch):
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    c = night_message(db)
+    conv.hand_back_to_bot(db, c)
+    claude = FakeClaude(response(text_block("Sorry for the late reply!")))
+    assert reply(db, c.id, client=claude, whatsapp=FakeWhatsApp(), gpis=FakeGpis(), patients=FAMILY,
+                 now=NOW, settings=OPUS, late=True).action == "replied"
+    assert "sorry for the late reply" in str(claude.calls[0]["system"])
+
+
+@pytest.mark.parametrize("staff_did", ["replied", "took_over", "handed_back"])
+def test_staff_already_handled_it(db, monkeypatch, staff_did):
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    c = night_message(db)
+    if staff_did == "replied":
+        conv.record_outgoing_message(db, c, Sender.STAFF, "Good morning!")
+    elif staff_did == "took_over":
+        from tests.database import add_staff
+        conv.take_over(db, c, add_staff(db))
+    else:
+        conv.hand_back_to_bot(db, c)
+    db.commit()
+    assert catch_up(db) == ([], [])
+
+
+def test_not_after_23_hours_or_when_ai_is_off(db, monkeypatch):
+    c = night_message(db, at=datetime(2026, 10, 19, 14, 0, tzinfo=timezone.utc))   # 前天晚上
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    assert catch_up(db) == ([], [])
+    db.execute(Message.__table__.update().where(Message.conversation_id == c.id).values(created_at=NIGHT))
+    db.commit()
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "false")
+    assert catch_up(db) == ([], [])
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    assert catch_up(db)[0] == [c.id]
+
+
+def test_other_handover_reasons_stay_with_staff(db, monkeypatch):
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "true")
+    c = incoming(db, "我要投诉")
+    conv.hand_over_to_human(db, c, "Complaint")
+    db.commit()
+    assert catch_up(db) == ([], [])
+
+
+def test_catch_up_loop_runs_and_stops(monkeypatch):
+    import threading
+    called = threading.Event()
+    monkeypatch.setattr(ai_agent, "catch_up", lambda: called.set())
+    loop = ai_agent.CatchUpLoop(first_after=0.01)
+    loop.start()
+    assert called.wait(2)
+    loop.stop()
+
+
+# ---------- 语言 ----------
+
+@pytest.mark.parametrize(("body", "lang"), [
+    ("可以改到11点吗", "zh"), ("明天dr phang", "zh"), ("Can I change to Wednesday?", "en"),
+    ("morning, hello", "en"), ("Boleh saya buat temujanji minggu depan?", "ms"), ("Hai", "ms"),
+    ("ok", None), ("yes", None), ("2", None), ("Zhong li", None), ("👍", None), ("[Image] cat", None),
+])
+def test_message_language(body, lang):
+    assert ai_agent.message_language(body) == lang
+
+
+def test_reply_language_follows_the_latest_message_with_words(db):
+    c = incoming(db, "Can I book scaling?", "w1")
+    conv.record_outgoing_message(db, c, Sender.BOT, "Sure")
+    incoming(db, "要换成10点", "w2")
+    incoming(db, "yes", "w3")                       # 不换语言：还是中文
+    claude = FakeClaude(response(text_block("好的")))
+    run(db, c, claude)
+    assert "Write this whole reply in Chinese (简体中文) only" in str(claude.calls[0]["system"])
+
+
+def test_no_language_note_when_nothing_tells(db):
+    c = incoming(db, "2")
+    claude = FakeClaude(response(text_block("Hi")))
+    run(db, c, claude)
+    assert "Write this whole reply in" not in str(claude.calls[0]["system"])
+
+
+
+# ---------- 价钱（D84） ----------
+
+def test_price_list_goes_into_the_prompt(db):
+    from app.db.models import ClinicSettings
+    c = incoming(db, "洗牙多少钱？")
+    wa = FakeWhatsApp()
+    claude = FakeClaude(response(text_block("洗牙 RM100–200")))
+    run(db, c, claude, wa)
+    system = str(claude.calls[0]["system"])
+    assert "Price list:" in system and "Scaling & polishing" in system and "do not hand over" in system
+    db.get(ClinicSettings, 1).price_info = None                     # ADMIN 清空了：问价钱转员工
+    db.commit()
+    incoming(db, "补牙呢？", "w2")
+    claude = FakeClaude(response(text_block("员工会回复")))
+    run(db, c, claude, wa)
+    assert "there is no price list yet" in str(claude.calls[0]["system"])

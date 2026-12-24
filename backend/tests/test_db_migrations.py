@@ -51,3 +51,38 @@ def test_0006_requests_confirmed_before_count_as_told(db_engine):
             assert [tuple(r) for r in rows] == [(1, True), (2, None)]
         finally:
             trans.rollback()
+
+
+def test_0009_fills_the_first_price_list(db_engine):
+    """已经有的诊所设定升级后有价目表；员工改过的不会被盖掉（只填空的）。"""
+    with db_engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            command.downgrade(alembic_config(conn), "0008")
+            conn.execute(text("DELETE FROM clinic_settings"))
+            conn.execute(text("INSERT INTO clinic_settings (id, clinic_contact_id) VALUES (1, 34094)"))
+            command.upgrade(alembic_config(conn), "head")
+            info = conn.execute(text("SELECT price_info FROM clinic_settings")).scalar()
+            assert "Invisalign" in info and "1100–1500" in info
+        finally:
+            trans.rollback()
+
+
+def test_0009_repairs_a_database_that_ran_the_old_0008(db_engine):
+    """开发电脑跑过旧的 0008（价目表）：写着 0008、有 price_info、没有 reminder_note → 补上，改过的价目表不变。"""
+    with db_engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            command.downgrade(alembic_config(conn), "0007")
+            conn.execute(text("DELETE FROM clinic_settings"))
+            conn.execute(text("INSERT INTO clinic_settings (id, clinic_contact_id) VALUES (1, 34094)"))
+            conn.execute(text("ALTER TABLE clinic_settings ADD COLUMN price_info text"))
+            conn.execute(text("UPDATE clinic_settings SET price_info = 'Scaling: 120'"))
+            conn.execute(text("UPDATE alembic_version SET version_num = '0008'"))
+            command.upgrade(alembic_config(conn), "head")
+            row = conn.execute(text("SELECT price_info, reminder_note, reminder_note_updated_at, "
+                                    "reminder_note_updated_by FROM clinic_settings")).one()
+            assert tuple(row) == ("Scaling: 120", None, None, None)
+            command.downgrade(alembic_config(conn), "0007")         # 限制的名字也一样，退得回去
+        finally:
+            trans.rollback()

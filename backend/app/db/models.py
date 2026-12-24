@@ -195,6 +195,8 @@ class ClinicSettings(Base):
     reminder_note: Mapped[str | None] = mapped_column(Text)
     reminder_note_updated_at: Mapped[datetime | None]
     reminder_note_updated_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))     # 最后改的员工
+    # 价目表（W64、D84）：AI 回答价钱照这个；ADMIN 在 Settings → Prices 改。空 = 问价钱一律转员工
+    price_info: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint("id = 1", name="single_row"),

@@ -4,7 +4,7 @@
 // 列表每 15 秒、打开的对话每 10 秒自动更新：病人的新消息、送达状态会自己出现。
 
 import { SendIcon } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import * as api from "../api";
 import { Avatar, Badge, Empty, ErrorBox, Loading, Notice, Tabs, usePageTitle } from "../components";
@@ -147,7 +147,7 @@ function ReplyForm({ conversation: c, onSent }: { conversation: ConversationDeta
   }
 
   return (
-    <form className="flex flex-col gap-2 border-t pt-4" onSubmit={send}>
+    <form className="sticky -bottom-5 z-10 -mb-5 flex flex-col gap-2 border-t bg-card pt-4 pb-5" onSubmit={send}>
       <Label className="flex flex-col items-stretch gap-1.5 text-text-2">
         Reply on WhatsApp
         <Textarea
@@ -180,6 +180,14 @@ function ConversationView({ id }: { id: number }) {
   const action = useAction();
   const navigate = useNavigate();
   const c = conversation.data;
+  const paneRef = useRef<HTMLElement>(null);
+  const lastId = c?.messages.at(-1)?.id;
+
+  // 打开对话、有新消息时跳到最下面（最新的消息）；每 10 秒更新但没有新消息时不动，员工往上看旧消息不会被拉走
+  useEffect(() => {
+    const el = paneRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [id, lastId]);
 
   async function act(change: (id: number) => Promise<ConversationDetail>) {
     if (await action.run(() => change(id))) conversation.reload();
@@ -195,8 +203,9 @@ function ConversationView({ id }: { id: number }) {
   }
 
   return (
-    <section className={cn(pane, "flex flex-col gap-4 p-5")}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+    <section ref={paneRef} className={cn(pane, "flex flex-col gap-4 p-5")}>
+      {/* 往下滑时名字和按钮留在上面、回复格子留在下面；负的 margin 盖住 p-5，消息不会从边上露出来 */}
+      <header className="sticky -top-5 z-10 -mt-5 flex flex-wrap items-center justify-between gap-3 border-b bg-card pt-5 pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={displayName(c)} className="size-10 text-sm" />
           <div className="min-w-0">
