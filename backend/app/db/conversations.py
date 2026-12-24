@@ -97,6 +97,9 @@ def record_incoming_message(
 
     contact = get_or_create_wa_contact(session, wa_phone, profile_name)
     conversation = open_conversation(session, contact)
+    # 同一段对话的消息一条一条存：id 的顺序 = commit 的顺序，AI 看到 id 5 时不会有 id 4 还没存好（D85）
+    session.scalar(select(Conversation.id).where(Conversation.id == conversation.id)
+                   .with_for_update(key_share=True))
     message = Message(
         conversation_id=conversation.id, sender=Sender.CUSTOMER, body=body, wa_message_id=wa_message_id
     )
@@ -182,9 +185,19 @@ def take_over(session: Session, conversation: Conversation, staff: Staff | None)
     session.flush()
 
 
-def hand_back_to_bot(session: Session, conversation: Conversation) -> None:
-    """员工处理完，让 AI 继续回复。"""
+def last_customer_message_id(session: Session, conversation: Conversation) -> int | None:
+    return session.scalar(select(func.max(Message.id)).where(
+        Message.conversation_id == conversation.id, Message.sender == Sender.CUSTOMER))
+
+
+def hand_back_to_bot(session: Session, conversation: Conversation, *, unanswered: bool = False) -> None:
+    """员工处理完，让 AI 继续回复：之前的消息员工处理过了，AI 从病人下一条消息开始回。
+
+    unanswered = True：员工没有处理（早上接着回昨晚的），AI 还没看过的消息要回。
+    """
     _require_open(conversation)
+    if not unanswered:
+        conversation.ai_read_message_id = last_customer_message_id(session, conversation)
     conversation.mode = ConversationMode.BOT
     conversation.assigned_staff_id = None
     conversation.handover_reason = None

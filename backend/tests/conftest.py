@@ -22,6 +22,13 @@ from tests.database import PASSWORD, drop_all_tables, upgrade_to_head
 def _no_auto_confirm_loop(monkeypatch):
     """测试不开背景的自动确认（app/main.py 的 lifespan）。"""
     monkeypatch.setenv("AUTO_CONFIRM_LOOP", "off")
+    monkeypatch.setenv("AI_CATCH_UP_LOOP", "off")
+
+
+@pytest.fixture(autouse=True)
+def _ai_off_unless_a_test_turns_it_on(monkeypatch):
+    """.env 的 AI_REPLIES_ENABLED=true（开发电脑测 6b 时）不能影响测试；要 AI 的测试自己 setenv。"""
+    monkeypatch.setenv("AI_REPLIES_ENABLED", "false")
 
 
 @pytest.fixture(autouse=True)

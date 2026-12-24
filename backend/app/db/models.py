@@ -195,6 +195,8 @@ class ClinicSettings(Base):
     reminder_note: Mapped[str | None] = mapped_column(Text)
     reminder_note_updated_at: Mapped[datetime | None]
     reminder_note_updated_by: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))     # 最后改的员工
+    # 价目表（W64、D84）：AI 回答价钱照这个；ADMIN 在 Settings → Prices 改。空 = 问价钱一律转员工
+    price_info: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint("id = 1", name="single_row"),
@@ -294,6 +296,8 @@ class Conversation(Base):
     )
     assigned_staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     handover_reason: Mapped[str | None] = mapped_column(Text)          # AI 为什么转人工（给员工看）
+    # 病人的消息 AI 看到哪一条（messages.id）；之后的才是还没回的（D85）。空 = 都还没看
+    ai_read_message_id: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     closed_at: Mapped[datetime | None]
 
