@@ -20,12 +20,13 @@ from .api import auth as auth_api
 from .api import conversations, reminders, requests, settings, staff
 from .availability import HeldRequest, check_available_slots
 from .clinic_rules import ClinicRules
-from .config import get_settings
+from .config import get_settings, reminder_source_name
 from .db.appointment_requests import held_requests
 from .db.rules import RulesNotConfigured, load_clinic_rules
 from .db.session import get_session
 from .frontend_files import frontend_dist, mount_frontend
 from .gpis import AppointmentSource, GpisReader, WrongDatabaseError
+from .reminder_demo import DemoReminderSource
 
 log = logging.getLogger(__name__)
 
@@ -114,7 +115,10 @@ class AvailabilityOut(BaseModel):
 
 
 @lru_cache
-def _default_reader() -> GpisReader:
+def _default_reader() -> AppointmentSource:
+    # 线上测试版（D87）：没有 GPiS，空档也用假资料。有 GPIS_CONNECTION_STRING 的电脑照旧读 GPiS
+    if reminder_source_name() == "demo" and not os.environ.get("GPIS_CONNECTION_STRING", "").strip():
+        return DemoReminderSource.from_settings()
     s = get_settings()
     return GpisReader(s.gpis_connection_string, s.gpis_expected_database)
 

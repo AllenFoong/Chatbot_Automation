@@ -1,0 +1,12 @@
+# 只放要用的：.env、资料库备份、文件都不会进 image
+*
+!backend/requirements-lock.txt
+!backend/alembic.ini
+!backend/migrations
+!backend/app
+!frontend
+frontend/node_modules
+frontend/dist
+**/.env
+**/.env.*
+**/__pycache__
