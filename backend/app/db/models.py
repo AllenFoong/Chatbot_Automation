@@ -296,6 +296,8 @@ class Conversation(Base):
     )
     assigned_staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     handover_reason: Mapped[str | None] = mapped_column(Text)          # AI 为什么转人工（给员工看）
+    # 病人的消息 AI 看到哪一条（messages.id）；之后的才是还没回的（D85）。空 = 都还没看
+    ai_read_message_id: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     closed_at: Mapped[datetime | None]
 

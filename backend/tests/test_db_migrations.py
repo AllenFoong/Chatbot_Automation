@@ -86,3 +86,21 @@ def test_0009_repairs_a_database_that_ran_the_old_0008(db_engine):
             command.downgrade(alembic_config(conn), "0007")         # 限制的名字也一样，退得回去
         finally:
             trans.rollback()
+
+
+def test_0010_messages_already_answered_count_as_read(db_engine):
+    """升级前的对话：后面有人回过的算看过；还没人回的不算。"""
+    with db_engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            command.downgrade(alembic_config(conn), "0009")
+            conn.execute(text("INSERT INTO wa_contacts (id, wa_phone) VALUES (901, '60120000901'), (902, '60120000902')"))
+            conn.execute(text("INSERT INTO conversations (id, wa_contact_id) VALUES (901, 901), (902, 902)"))
+            conn.execute(text(
+                "INSERT INTO messages (id, conversation_id, sender, body) VALUES (9001, 901, 'CUSTOMER', 'a'), "
+                "(9002, 901, 'BOT', 'b'), (9003, 901, 'CUSTOMER', 'c'), (9004, 902, 'CUSTOMER', 'd')"))
+            command.upgrade(alembic_config(conn), "head")
+            rows = conn.execute(text("SELECT id, ai_read_message_id FROM conversations WHERE id > 900 ORDER BY id"))
+            assert [tuple(r) for r in rows] == [(901, 9001), (902, None)]
+        finally:
+            trans.rollback()

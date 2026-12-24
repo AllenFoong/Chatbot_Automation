@@ -6,6 +6,7 @@
 2. 把这段对话（只有文字，最近 40 条）+ 诊所资料送给 Claude，Claude 需要时呼叫 6a-3 的工具（app/ai_tools.py）。
    工具的参数照样由工具自己检查；工具只回最少资料。
 3. Claude 写好的回复经 WhatsApp 发出、存成 BOT 消息。Claude 叫 hand_over_to_human 就先发它的那句话，再转员工。
+   写回复的时候病人再传的消息，下一次回复接着回（Conversation.ai_read_message_id 记着看到哪一条，D85）。
 4. 出任何问题（API 错误、拒绝回答、太多步、WhatsApp 发不了）：不乱回，转员工、写原因。
 
 日志只记数量、种类，不记消息内容和号码（D38）。API key 在 backend/.env 的 ANTHROPIC_API_KEY，不进仓库。
@@ -20,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -320,12 +321,31 @@ def reply_language(session: Session, conversation: Conversation) -> str | None:
 
 # ---------- 对话 → 给 AI 的 messages ----------
 
-def history(session: Session, conversation: Conversation) -> list[dict]:
-    """最近 HISTORY_LIMIT 条：病人 = user，AI / 员工 = assistant（员工的前面加 [Staff]）；连续同一边的合并，第一条一定是病人。"""
+def unread_messages(session: Session, conversation: Conversation) -> list[Message]:
+    """病人传了、AI 还没看过的消息。
+
+    不能只看最后一条是谁发的：AI 写回复的几秒里病人再传的消息，存在 AI 的回复前面，会被当成已经回了（D85）。
+    """
+    return list(session.scalars(select(Message).where(
+        Message.conversation_id == conversation.id, Message.sender == Sender.CUSTOMER,
+        Message.id > (conversation.ai_read_message_id or 0),
+    ).order_by(Message.id)))
+
+
+def history(session: Session, conversation: Conversation, unread: list[Message]) -> list[dict]:
+    """最近 HISTORY_LIMIT 条：病人 = user，AI / 员工 = assistant（员工的前面加 [Staff]）；连续同一边的合并，第一条一定是病人。
+
+    unread（还没回的）放在最后：AI 上一个回复没看过它们，要接着回的是这几条。查了 unread 之后才到的不放进来：
+    这次没有记成看过，下一次会回，放进来就回了两次。
+    """
+    waiting = {m.id for m in unread}
     rows = list(session.scalars(
-        select(Message).where(Message.conversation_id == conversation.id).order_by(Message.id.desc())
-        .limit(HISTORY_LIMIT)
+        select(Message).where(
+            Message.conversation_id == conversation.id,
+            or_(Message.sender != Sender.CUSTOMER, Message.id <= unread[-1].id),
+        ).order_by(Message.id.desc()).limit(HISTORY_LIMIT)
     ))[::-1]
+    rows.sort(key=lambda m: m.id in waiting)        # sort 不会动其他的顺序
     out: list[dict] = []
     for m in rows:
         role = "user" if m.sender == Sender.CUSTOMER else "assistant"
@@ -416,11 +436,14 @@ def reply(
     conversation = session.get(Conversation, conversation_id)
     if conversation is None or conversation.mode != ConversationMode.BOT:
         return TurnResult("skipped", "not an AI conversation")
-    last = session.scalars(select(Message).where(Message.conversation_id == conversation.id)
-                           .order_by(Message.id.desc()).limit(1)).first()
-    if last is None or last.sender != Sender.CUSTOMER:
+    session.refresh(conversation)
+    unread = unread_messages(session, conversation)
+    if not unread:
         return TurnResult("skipped", "already answered")        # 两条消息同时到：第一次已经一起回了
-    if last.body.startswith("[Reaction"):
+    read_up_to = unread[-1].id
+    if all(m.body.startswith("[Reaction") for m in unread):
+        conversation.ai_read_message_id = read_up_to
+        session.commit()
         return TurnResult("skipped", "reaction")
 
     phone = conversation.wa_contact.wa_phone
@@ -440,7 +463,7 @@ def reply(
     if late:
         system += ("\n\nThe person's last messages came in after hours (9PM–9AM); this reply goes out this morning. "
                    "Start with a short sorry for the late reply.")
-    messages = history(session, conversation)
+    messages = history(session, conversation, unread)
     ctx = ai_tools.ToolContext(session=session, gpis=gpis, today=today, patients=patients, conversation=conversation)
     result = TurnResult("replied")
     handover: tuple[str, bool] | None = None
@@ -493,6 +516,7 @@ def reply(
             return _hand_over(session, conversation, SEND_FAILED.format(e))
         conv.record_outgoing_message(session, conversation, Sender.BOT, answer,
                                      wa_message_id=wamid, wa_status=WaStatus.ACCEPTED)
+        conversation.ai_read_message_id = read_up_to    # 只到这次送去 AI 的那一条，之后来的下一次回
         session.commit()
     if handover is not None:
         reason, urgent = handover
@@ -598,7 +622,7 @@ def catch_up(*, session_factory: Callable | None = None, now: datetime | None = 
             try:
                 ids = overnight_conversations(session, now)
                 for cid in ids:
-                    conv.hand_back_to_bot(session, session.get(Conversation, cid))
+                    conv.hand_back_to_bot(session, session.get(Conversation, cid), unanswered=True)
                 session.commit()
             finally:
                 lock_conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": CATCH_UP_LOCK})
