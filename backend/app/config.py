@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,12 +33,29 @@ def cookie_secure() -> bool:
     return os.environ.get("COOKIE_SECURE", "false").strip().lower() == "true"
 
 
+def login_limit_enabled() -> bool:
+    """登录失败太多次要等（app/login_limit.py）。放上公网才需要；默认关。"""
+    return os.environ.get("LOGIN_LIMIT", "off").strip().lower() == "on"
+
+
+def database_url_for_app(url: str) -> str:
+    """Neon 给的网址直接贴上就能用：换成 psycopg 3 的写法、改用 direct connection。
+
+    Neon 的 pooled 网址（主机名有 -pooler）不支持 session-level advisory lock，AI 回复、自动确认要用它。
+    其他的网址（电脑 B、开发电脑的 postgresql+psycopg://…）原封不动。
+    """
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url.removeprefix(prefix)
+    return re.sub(r"(@[^/?]*?)-pooler(\.[^/?]*neon\.tech)", r"\1\2", url)
+
+
 def get_database_url() -> str:
     """本系统的 PostgreSQL（Phase 3）。"""
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
         raise RuntimeError("没有设置 DATABASE_URL：在 backend/.env 加上（格式见 .env.example）")
-    return url
+    return database_url_for_app(url)
 
 
 @dataclass(frozen=True)
