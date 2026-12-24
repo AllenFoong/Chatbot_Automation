@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from . import auto_confirm
 from .api import auth as auth_api
-from .api import conversations, reminders, requests, settings, staff
+from .api import appointments, conversations, reminders, requests, settings, staff
 from .availability import HeldRequest, check_available_slots
 from .clinic_rules import ClinicRules
 from .config import get_settings
@@ -45,7 +45,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Chatbot_Automation API", version="0.6.0", lifespan=lifespan)
-for module in (auth_api, conversations, reminders, requests, settings, staff):
+for module in (auth_api, appointments, conversations, reminders, requests, settings, staff):
     app.include_router(module.router)
 
 

@@ -257,3 +257,31 @@ export interface ReminderList {
   not_appointments: { reason: string; count: number }[];
   note: ReminderNote;
 }
+
+// ---------- 预约总览（app/api/appointments.py，D86）：只用来看 ----------
+
+export interface AppointmentRow {
+  key: string;
+  /** REQUEST = 本系统的请求（AI 收到、员工还没确认），不是 GPiS 的预约 */
+  kind: "GPIS" | "REQUEST";
+  date: string;
+  time: string | null; // "10:00"
+  patient_name: string;
+  doctor_id: string;
+  doctor_name: string;
+  /** GPiS 的原文（Confirmed、Closed、Canceled …）；请求 = "PENDING" */
+  status: string;
+  remarks: string;
+  phone: string;
+}
+
+export interface AppointmentList {
+  first: string;
+  last: string;
+  source: string;
+  production: boolean;
+  read_at: string;
+  rows: AppointmentRow[];
+  /** 没有日期的待确认请求：表格放不进去 */
+  undated_requests: number;
+}

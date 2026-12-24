@@ -305,3 +305,24 @@ npm run dev                   # 视窗 1 的 Admin API 也要开着；backend\.e
 - 2026-11-14 *Reminders* 卡片的 **Message** 改成弹出视窗（开发者要的，和 *Extra note* 同一种 `Modal`）：整条消息、*Copy message*、**Done**（右上角 × 也是关）；
   `npm test` → 67 passed（新增：按 Message → 视窗里是整条消息 → Done 关掉）；headless Chromium 1366 / 400 宽看过、Esc 关得掉。
 
+## 预约总览（D86）：测试清单
+
+选单的 **Appointments**：像 GPiS 的 Appointment System 那样的表格，只用来看。没有新套件、没有改表。
+
+先跑（开发电脑）：`backend/` 里 `pytest`（585 个），`frontend/` 里 `npm test`（78 个）、`npm run build`。
+
+`.env` 用 `REMINDER_SOURCE=demo`（假资料），重开 uvicorn：
+
+1. 按 *Appointments*：一开始是今天；右上角写 *Demo data* 和读的时间。
+2. 按 *Tomorrow*、*Next 7 days*、左右箭头、改 *From* / *To*：表格跟着换。
+3. *Search* 打 `patient c`、`0120000003`、`crown`：都找得到 Demo Patient C。
+4. 按 *Confirmed*、*Canceled*，选一位 *Doctor*：行数和分页上的数字一样；*Clear filters* 全部回来。
+5. 按表头 *Patient* 两次：A 到 Z，再 Z 到 A。
+6. 有待确认的请求的那天（没有的话先跑 `python -m app.db.demo --request-for <自己的号码>`）：黄色底，按 *Waiting for clinic* 到 *Requests*。
+7. 整页没有新增、修改、删除的按钮。
+
+再改成读 `GPiS_Dev`（拿掉 `REMINDER_SOURCE=demo`，重开 uvicorn）：
+
+8. 选 2026-09-02：*All* 的数目和 GPiS（或 SSMS 数那一天的行数）一样。**画面有真的病人名字，不要截图。**
+
+云端容器（2026-12-24，PostgreSQL 16，只用假资料）：`pytest` 585 passed、`npm test` 78 passed、`npm run build` 成功；headless Chromium 1366 宽点过 Next 7 days、Next 30 days、All、Waiting for clinic，1024、400 宽不会左右捲。没有连过真的 GPiS。
