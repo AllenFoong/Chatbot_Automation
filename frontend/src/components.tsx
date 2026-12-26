@@ -103,7 +103,7 @@ export function Loading() {
 
 type BadgeVariant = "success" | "warning" | "destructive" | "info" | "secondary" | "brand";
 
-/** 状态 → 颜色：绿 = 好了，黄 = 等人处理，红 = 拒绝，蓝 = AI，灰 = 结束 / 没用，青绿 = 员工的身分 */
+/** 状态 → 颜色：绿 = 好了，黄 = 等人处理，红 = 拒绝，蓝 = AI，灰 = 结束 / 没用，天蓝 = 员工的身分 */
 const BADGE_VARIANT: Record<string, BadgeVariant> = {
   ok: "success",
   confirmed: "success",
@@ -231,7 +231,7 @@ export function PasswordInput({
   );
 }
 
-/** On / off 开关（开是青绿色、关是灰色），照 iOS 设定的排法：名字在左边，开关在右边。
+/** On / off 开关（开是天蓝色、关是灰色），照 iOS 设定的排法：名字在左边，开关在右边。
  *  shadcn 的 Switch（读屏软件念成 switch）；旁边的 On / Off 只是给眼睛看的。 */
 export function Switch({
   label,

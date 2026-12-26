@@ -15,6 +15,7 @@ import { cn } from "./lib/utils";
 import { useLoad } from "./hooks";
 import {
   BellIcon,
+  CalendarIcon,
   ChatIcon,
   ClipboardIcon,
   CloseIcon,
@@ -25,6 +26,7 @@ import {
   UsersIcon,
 } from "./icons";
 import AccountPage from "./pages/AccountPage";
+import AppointmentsPage from "./pages/AppointmentsPage";
 import ConversationsPage from "./pages/ConversationsPage";
 import LoginPage from "./pages/LoginPage";
 import RemindersPage from "./pages/RemindersPage";
@@ -234,6 +236,7 @@ function Layout() {
         </div>
         <nav className="flex flex-col gap-0.5" aria-label="Main">
           <NavLabel collapsed={collapsed}>Daily work</NavLabel>
+          <NavItem to="/appointments" icon={<CalendarIcon />} label="Appointments" collapsed={collapsed} />
           <NavItem to="/reminders" icon={<BellIcon />} label="Reminders" collapsed={collapsed} />
           <NavItem to="/conversations" icon={<ChatIcon />} label="Conversations" count={counts?.human} collapsed={collapsed} />
           <NavItem to="/requests" icon={<ClipboardIcon />} label="Requests" count={counts?.pending} collapsed={collapsed} />
@@ -270,6 +273,7 @@ function Layout() {
       <main className="min-w-0 px-4 py-4 min-[861px]:px-6 min-[861px]:pt-7 min-[861px]:pb-12 min-[1101px]:px-9">
         <Routes>
           <Route path="/" element={<Navigate to="/reminders" replace />} />
+          <Route path="/appointments" element={<AppointmentsPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
           <Route path="/conversations/:id" element={<ConversationsPage />} />
           <Route path="/requests" element={<RequestsPage />} />

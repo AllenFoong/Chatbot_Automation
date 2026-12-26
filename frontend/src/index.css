@@ -1,5 +1,5 @@
 /* 网页的样式（D83）：Tailwind CSS 4 + shadcn/ui。元件在 src/components/ui/，页面直接写 Tailwind 的 class。
-   - 颜色、圆角、阴影都在下面 :root 的变数（诊所的青绿色、浅色）；shadcn 的颜色名字（primary、muted …）在 @theme 对应到这些变数。
+   - 颜色、圆角、阴影都在下面 :root 的变数（天蓝、浅色，D88）；shadcn 的颜色名字（primary、muted …）在 @theme 对应到这些变数。
    - 大小用 px：网页的字是 14px（电脑 B 的萤幕），不跟着 rem 变。
    - 字体用 Windows 的 Segoe UI（电脑 B），不另外下载。 */
 
@@ -13,28 +13,28 @@
   color-scheme: light;
 
   /* 底色 */
-  --bg: #f4f6f7;
+  --bg: #f5f7fc;
   --surface: #ffffff;
-  --surface-2: #f8fafa; /* 表头、滑过 */
-  --surface-3: #eef2f3; /* 小圆框、按下 */
+  --surface-2: #f8faff; /* 表头、滑过 */
+  --surface-3: #edf1fa; /* 小圆框、按下 */
 
   /* 文字 */
-  --text: #17222b;
-  --text-2: #3b4a55;
-  --muted: #64737e;
-  --subtle: #8b98a1;
+  --text: #14203a;
+  --text-2: #36435f;
+  --muted: #5f6c89;
+  --subtle: #8c98b3;
 
   /* 线 */
-  --border: #e1e6e9;
-  --border-strong: #cdd5da;
-  --border-hover: #b6c1c7;
+  --border: #e0e6f2;
+  --border-strong: #cbd5e8;
+  --border-hover: #a9b7d3;
 
-  /* 主色：诊所的青绿色 */
-  --accent: #0f766e;
-  --accent-hover: #0c625b;
-  --accent-text: #0b5f58;
-  --accent-soft: #e5f3f1;
-  --focus: rgba(15, 118, 110, 0.24);
+  /* 主色：天蓝（D88） */
+  --accent: #2f5bea;
+  --accent-hover: #2449c4;
+  --accent-text: #2247c2;
+  --accent-soft: #e9effe;
+  --focus: rgb(47 91 234 / 0.25);
 
   /* 状态 */
   --success: #15803d;
@@ -54,8 +54,8 @@
   --info-border: #c6dbf3;
 
   /* 对话框 */
-  --bubble-ai: #eef5fd;
-  --bubble-staff: #e5f3f1;
+  --bubble-ai: #e3f6fb;
+  --bubble-staff: #e9effe;
 
   /* 形状 */
   --radius-sm: 6px;
@@ -66,6 +66,19 @@
   --control-h: 36px;
   --sidebar-w: 236px;
 
+  /* 预约总览（D88）：医生、等诊所处理、标题区和玻璃卡片 */
+  --doc-1: #2f5bea;
+  --doc-2: #22b8dd;
+  --doc-3: #e0559a;
+  --doc-4: #7a5cf0;
+  --waiting: #f59e0b;
+  --slot: rgb(47 91 234 / 0.07);
+  --hero: linear-gradient(110deg, #dbe7ff 0%, #e6f3ff 45%, #d5f1fb 100%);
+  --hero-text-2: #3f4e70;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glow: #2f5bea;
+  --flash: #bfd2ff;
 }
 
 @theme inline {

@@ -4,6 +4,7 @@
 // - 登录过期（401）时，通知 AuthProvider 回到登录画面。
 
 import type {
+  AppointmentList,
   AppointmentRequest,
   AutoConfirmStatus,
   GpisChoices,
@@ -173,6 +174,13 @@ export const requests = {
   cancel: (id: number) => request<AppointmentRequest>("POST", `/requests/${seg(id)}/cancel`),
   /** 拒绝、取消按错了：改回 Pending */
   reopen: (id: number) => request<AppointmentRequest>("POST", `/requests/${seg(id)}/reopen`),
+};
+
+// ---------- 预约总览（只用来看；每次都重新读 GPiS） ----------
+
+export const appointments = {
+  /** 网址里只有日期；名字、号码的筛选在网页上做 */
+  list: (from: string, to: string) => request<AppointmentList>("GET", `/appointments${query({ from, to })}`),
 };
 
 // ---------- 预约提醒（名单每次都重新读 GPiS；员工做过的事记在本系统） ----------

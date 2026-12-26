@@ -15,8 +15,9 @@ React 19 + TypeScript + Vite。只多用了一个套件 React Router（网址 �
 | `src/App.tsx` | 外框：左边的选单、各个页面的网址；登录后先到 Reminders（D66） |
 | `src/components.tsx` | 共用的小元件（底下是 shadcn/ui，D83）：每页的外框（`Page`）、标题（`PageHeader`）、提醒框（`Notice`）、分页按钮（`Tabs`）、错误、读取中、没有资料、表单的一栏（`Field`）、密码栏、开关、弹出视窗（`Modal`） |
 | `src/icons.tsx` | 自己画的几个图示（牙齿、WhatsApp …）；其他图示用 `lucide-react`（D83） |
-| `src/index.css` | 全部的样式设定（D83）：Tailwind CSS 4；颜色、圆角放在 `:root` 的变数（诊所的青绿色），shadcn 的颜色名字对应到这些变数。页面直接写 Tailwind 的 class（以前的 `styles.css` 删掉了） |
+| `src/index.css` | 全部的样式设定（D83）：Tailwind CSS 4；颜色、圆角放在 `:root` 的变数（天蓝色，D88），shadcn 的颜色名字对应到这些变数。页面直接写 Tailwind 的 class（以前的 `styles.css` 删掉了） |
 | `src/components/ui/` | shadcn/ui 的元件（D83）：Button、Card、Badge、Alert、Tabs、Dialog、Table、Input、Textarea、NativeSelect、Checkbox、Switch、Label、Progress、Collapsible、Separator、Avatar |
+| `src/components/vendor/` | React Bits 的 3 个元件的原码（D88）：Scanner、SpotlightCard、Counter；授权文字 `LICENSE-react-bits.md` 要留着 |
 | `src/lib/utils.ts` | shadcn/ui 的 `cn()`（合并 class） |
 | `components.json` | shadcn/ui 的设定：开发电脑可以用 `npx shadcn@latest add <元件>` 加新的元件 |
 | `src/hooks.ts` | `useLoad`（读资料、自动更新）、`useAction`（按钮做事情） |
@@ -220,12 +221,12 @@ npm run dev                   # 视窗 1 的 Admin API 也要开着；backend\.e
 | # | 做什么 | 应该看到 |
 |---|---|---|
 | 1 | 上面的指令 | `npm test` 66 passed；`npm run build` 成功 |
-| 2 | 登录画面 | 中间一张白色卡片：牙齿图示、*Username*、*Password*（右边眼睛）、青绿色 **Log in**；打错密码有红色框 |
-| 3 | 左边选单 | 白色一栏（页面往下拉也一直白到底）；选到的那页浅青绿底；Conversations、Requests 后面红色数字；☰ 收成只有图示、再按展开 |
+| 2 | 登录画面 | 中间一张白色卡片：牙齿图示、*Username*、*Password*（右边眼睛）、天蓝色 **Log in**；打错密码有红色框 |
+| 3 | 左边选单 | 白色一栏（页面往下拉也一直白到底）；选到的那页浅蓝底；Conversations、Requests 后面红色数字；☰ 收成只有图示、再按展开 |
 | 4 | *Reminders* → 卡片下面的 **Message** | 画面中间弹出视窗：标题 *Message – 名字*、整条消息、*Copy message*、**Done**；Esc、×、点外面都关掉；卡片本身不变高 |
-| 5 | *Conversations* | 左边列表（选到的浅青绿底）、右边对话：病人的消息靠左灰色、AI 靠右浅蓝、员工靠右浅青绿；下面 *Reply on WhatsApp*、**Send** |
+| 5 | *Conversations* | 左边列表（选到的浅蓝底）、右边对话：病人的消息靠左灰色、AI 靠右浅青、员工靠右浅蓝紫；下面 *Reply on WhatsApp*、**Send** |
 | 6 | *Requests* | 每个请求一张卡片：资料在浅灰框里；**Entered in GPiS ✓**、*Reject*、*Patient cancelled*；按 **Entered in GPiS ✓** → 弹出视窗、GPiS 的预约一行一个框，选到的变青绿框 |
-| 7 | *Settings* 5 块 | 上面一排灰底的切换（选到的白色）；表格有灰色表头；*Slots & auto-confirm* 的开关是青绿 / 灰色；*Save* 之后绿色 *Saved.* |
+| 7 | *Settings* 5 块 | 上面一排灰底的切换（选到的白色）；表格有灰色表头；*Slots & auto-confirm* 的开关是天蓝 / 灰色；*Save* 之后绿色 *Saved.* |
 | 8 | *Settings → Doctors & schedules* → **Schedule** → 改一天 → **Save schedule** | 排班表每天一行、时间是下拉选单；排错有红色框写原因 |
 | 9 | *Staff accounts*（ADMIN） | 表格；*Make staff* / *Reset password* 是白色按钮，*Deactivate* / *Delete* 是红字；下面 *Add a staff account* |
 | 10 | *My account* | 名字卡片 + *Change password*（三个密码栏都有眼睛） |
@@ -305,3 +306,26 @@ npm run dev                   # 视窗 1 的 Admin API 也要开着；backend\.e
 - 2026-11-14 *Reminders* 卡片的 **Message** 改成弹出视窗（开发者要的，和 *Extra note* 同一种 `Modal`）：整条消息、*Copy message*、**Done**（右上角 × 也是关）；
   `npm test` → 67 passed（新增：按 Message → 视窗里是整条消息 → Done 关掉）；headless Chromium 1366 / 400 宽看过、Esc 关得掉。
 
+## 预约总览（D86）：测试清单
+
+选单的 **Appointments**：像 GPiS 的 Appointment System 那样的表格，只用来看。没有新套件、没有改表。
+
+先跑（开发电脑）：`backend/` 里 `pytest`（585 个），`frontend/` 里 `npm test`（82 个）、`npm run build`。
+
+`.env` 用 `REMINDER_SOURCE=demo`（假资料），重开 uvicorn：
+
+1. 按 *Appointments*：一开始是今天；右上角写 *Demo data* 和读的时间；背景的扫描线动大约 10 秒后停下。
+   *Booked in GPiS* 和 *Waiting for clinic* 是大数字，右边是波浪图。
+2. 按 *Tomorrow*、*Next 7 days*、左右箭头、改 *From* / *To*：表格跟着换。
+3. *Search* 打 `patient c`、`0120000003`、`crown`：都找得到 Demo Patient C。
+4. 按 *Confirmed*、*Canceled*，选一位 *Doctor*：行数和分页上的数字一样；*Clear filters* 全部回来。
+5. 按表头 *Patient* 两次：A 到 Z，再 Z 到 A。
+6. 有待确认的请求的那天（没有的话先跑 `python -m app.db.demo --request-for <自己的号码>`）：黄色底，按 *Waiting for clinic* 到 *Requests*。
+7. 整页没有新增、修改、删除的按钮。
+   波浪图：鼠标移上去显示那个时间几位病人；按一下，表格只剩那个时间，再按一下回来。*Next 7 days* 时按一天 → 打开那一天。
+
+再改成读 `GPiS_Dev`（拿掉 `REMINDER_SOURCE=demo`，重开 uvicorn）：
+
+8. 选 2026-09-02：*All* 的数目和 GPiS（或 SSMS 数那一天的行数）一样。**画面有真的病人名字，不要截图。**
+
+云端容器（2026-12-24，PostgreSQL 16，只用假资料）：`pytest` 585 passed、`npm test` 78 passed、`npm run build` 成功；headless Chromium 1366 宽点过 Next 7 days、Next 30 days、All、Waiting for clinic，1024、400 宽不会左右捲。没有连过真的 GPiS。
