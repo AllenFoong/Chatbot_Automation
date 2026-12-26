@@ -1,0 +1,59 @@
+/* 预约总览的外观和动态（D88）。动态做完就停：柜台电脑整天开着这一页，不能一直重画。
+   Windows 关掉动画（prefers-reduced-motion）的话全部不动。 */
+
+.appt-hero { background: var(--hero); }
+
+/* 玻璃：半透明 + 模糊 */
+.appt-glass { backdrop-filter: blur(12px) saturate(1.3); }
+.appt-glass-control {
+  background: var(--glass);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  backdrop-filter: blur(8px);
+}
+button.appt-glass-control:hover { background: var(--accent-soft); }
+.appt-glass-head {
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.appt-date-next { animation: appt-from-right 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.appt-date-prev { animation: appt-from-left 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.appt-wave { animation: appt-reveal 1s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+.appt-pop { animation: appt-fade 300ms ease-out backwards; }
+.appt-tip {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+.appt-row { animation: appt-rise 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.appt-row-new > td { animation: appt-flash 2.6s ease-out; }
+.appt-pulse { animation: appt-pulse 1.4s ease-out 4; }
+
+@keyframes appt-from-right { from { opacity: 0; transform: translateX(28px); } }
+@keyframes appt-from-left { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes appt-reveal { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes appt-fade { from { opacity: 0; } }
+@keyframes appt-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes appt-flash { from { background: var(--flash); } }
+@keyframes appt-pulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--waiting) 60%, transparent); } to { box-shadow: 0 0 0 7px transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="appt-"], .appt-row-new > td { animation: none !important; }
+}
+
+/* 手机：一行变成一张小卡片（时间、名字、状态在上面） */
+@media (max-width: 639px) {
+  .appt-table thead { display: none; }
+  .appt-table tr { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 10px; padding: 10px 14px; }
+  .appt-table td { min-width: 0; padding: 1px 0; border: 0; }
+  .appt-table .c-date { grid-column: 1 / -1; font-size: 12px; }
+  .appt-table .c-date[data-single="true"] { display: none; }
+  .appt-table .c-doctor { grid-column: 2; }
+  .appt-table .c-phone { grid-column: 3; text-align: right; }
+  .appt-table .c-remarks { grid-column: 2 / 4; order: 1; }
+  .appt-table .c-status { grid-column: 3; grid-row: 1; justify-self: end; }
+  .appt-table tr:has(.c-date[data-single="false"]) .c-status { grid-row: 2; }
+}
+
+/* 搜寻框自己的 × 和 Clear filters 重叠：只留 Clear filters */
+.appt-search::-webkit-search-cancel-button { display: none; }

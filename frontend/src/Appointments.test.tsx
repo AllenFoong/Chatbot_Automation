@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { addDays, clinicToday } from "./format";
-import { matches, sortRows } from "./pages/AppointmentsPage";
+import { chartColumns, isPatient, matches, smoothPath, sortRows } from "./pages/AppointmentsPage";
 import { STAFF, err, fakeApi, ok } from "./test/fakeApi";
 import { renderApp } from "./test/render";
 import type { AppointmentList, AppointmentRow } from "./types";
@@ -79,7 +79,7 @@ describe("appointments", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: "Confirmed 2" }));
     expect(names()).toEqual(["DEMO PATIENT A", "DEMO PATIENT C"]);
-    await user.selectOptions(screen.getByLabelText("Doctor"), "GOH");
+    await user.click(screen.getByRole("button", { name: "GOH" }));
     expect(names()).toEqual(["DEMO PATIENT C"]);
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(names()).toHaveLength(4);
@@ -142,4 +142,47 @@ it("keeps the time order when the sorted column is the same", () => {
 
 it("adds days across months", () => {
   expect([addDays("2026-10-31", 1), addDays("2026-03-01", -1)]).toEqual(["2026-11-01", "2026-02-28"]);
+});
+
+it("shows patients by half hour, and filters the table by a time", async () => {
+  fakeApi({ ...base, [url(today, today)]: ok(list()) });
+  renderApp("/appointments");
+  const user = userEvent.setup();
+  const ten = await screen.findByRole("button", { name: "10:00, 1 patient" });
+  expect(screen.getByRole("button", { name: "11:00, 0 patients" })).toBeInTheDocument(); // 取消的不算
+  await user.click(ten);
+  expect(names()).toEqual(["DEMO PATIENT C"]);
+  await user.click(ten);
+  expect(names()).toHaveLength(4);
+});
+
+it("goes to a day from the chart of several days", async () => {
+  const end = addDays(today, 6);
+  fakeApi({
+    ...base,
+    [url(today, today)]: ok(list()),
+    [url(today, end)]: ok(list({ rows: ROWS.map((r) => ({ ...r, date: tomorrow })) })),
+    [url(tomorrow, tomorrow)]: ok(list({ rows: [] })),
+  });
+  renderApp("/appointments");
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Next 7 days" }));
+  await user.click(await screen.findByRole("button", { name: /, 3 patients$/ }));
+  expect(screen.getByLabelText("From")).toHaveValue(tomorrow);
+  expect(screen.getByLabelText("To")).toHaveValue(tomorrow);
+});
+
+it("leaves to-dos and off days out of the chart, and stretches it for early or late times", () => {
+  expect([row("a", { time: "00:00" }), row("b", { remarks: "OFF DAY" }), row("c", { status: "Postpone" }), row("d", { time: null })].some(isPatient)).toBe(false);
+  expect(chartColumns([], today, today)).toHaveLength(16);
+  const late = chartColumns([row("a", { time: "08:30" }), row("b", { time: "17:15" })], today, today);
+  expect([late[0]!.key, late.at(-1)!.key]).toEqual(["08:30", "17:00"]);
+  expect(late.at(-1)!.patients).toHaveLength(1);
+});
+
+it("draws a smooth line that never goes past the real numbers", () => {
+  const path = smoothPath([0, 0, 3, 1, 0].map((y, x) => ({ x, y })));
+  const ys = [...path.matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
+  expect(Math.min(...ys)).toBe(0);
+  expect(Math.max(...ys)).toBe(3);
 });

@@ -144,6 +144,7 @@
 - [x] AI 漏回病人消息（D85，2026-12-24）：AI 写回复时病人再传的消息会漏 → 对话记着 AI 看到哪一条（`conversations.ai_read_message_id`，migration `0010`）；同时把 PR #37 合并后才推上去、没有进 `main` 的 11 个 commit（选单、语言、改 / 取消请求、9AM 接着回、价目表）合进来，价目表的 migration 改成 `0009`（和 `main` 的 `0008` 撞号）、决定改成 D84；云端 `pytest` 576 个、Vitest 70 个；要在开发电脑照 `backend/README.md`「合并进最新的 `main`、漏回消息的修正」更新，再测 6b 清单 6–11（多了 9c）
 - [x] 电脑 B 更新到 `f287264`（2026-11-14，D82 + D83，改表 `0007` → `0008`；记录在 `docs/deploy-pc-b.md` 第 11 节）：第一次开成 Command Prompt、第一次解压的是旧版（没有 `0008`，数据库没动）→ 用 PowerShell、`chatbot-f287264.zip` 重做 → `0008 (head)`；10-28 的 `0007 (head)` 也确认了；`start.log`、`--check-gpis` 正常，网页 7 项全部对、`.old` 删了；第 9 节加了：只用 PowerShell、zip 写完整档名、解压后看 `VERSION.txt`、改表要看到 `Running upgrade`
 - [x] 预约总览页面 *Appointments*（D86，开发者 2026-12-24 要的）：像 GPiS 那样的表格，只用来看；GPiS 的预约 + 本系统待确认的请求；日期、状态、医生、搜寻、排序；`GET /api/appointments` 用提醒同一条只读 SELECT，没有改表、不用改主机 A 的帐号；云端 `pytest` 585 个、Vitest 78 个，headless Chromium 用假资料点过；要在开发电脑照 `frontend/README.md`「预约总览（D86）」测 8 项
+- [x] 预约总览的新外观 + Admin Platform 换成天蓝色（D88，2026-12-26，开发者看预览选的）：玻璃卡片、波浪图、React Bits 的 Scanner 背景（动大约 10 秒就停）；没有新套件、没有改后端；云端 Vitest 82 个，headless Chromium 用假资料点过
 
 ## 下一步
 
