@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from .availability import IGNORED_STATUSES, GpisAppointment
 from .config import get_whatsapp_settings
 from .gpis import GpisPatient, PastVisit, patients_from_rows
 from .reminders import ReminderAppointment
@@ -37,6 +38,15 @@ class DemoReminderSource:
             rows.extend(self._day(d))
             d += timedelta(days=1)
         return rows
+
+    def appointments_for(self, day: date, doctor_id: str) -> list[GpisAppointment]:
+        """查空档用（线上测试版没有 GPiS，D87）。和 gpis.APPOINTMENTS_SQL 一样：那位医生的，取消的不算。"""
+        return [
+            GpisAppointment(a.appointment_id, a.time_slot, a.status, a.contact_id, a.remarks)
+            for a in self._day(day)
+            if a.doctor_id == doctor_id.strip().upper()
+            and (a.status or "").strip().lower() not in IGNORED_STATUSES
+        ]
 
     def _day(self, d: date) -> list[ReminderAppointment]:
         weekday = d.isoweekday()
