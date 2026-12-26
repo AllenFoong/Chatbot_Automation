@@ -413,6 +413,7 @@ B 上现在装的（给以后维护、移除时看）：python.org 的 Python 3.
 
 开发者要先在 B 看预约页面。`main` 已经有 AI 的改动和 `0009`、`0010`，所以这次**不从 `main` 更新**：安装包 `chatbot-f287264-appointments.zip`（SHA256 前 8 个字 `76429595`）= B 现在的 `f287264` + 预约页面的那一个 commit（`6a663b7` 的 `backend/`、`frontend/`），还是 `0008`、`.env` 和 `requirements-lock.txt` 都没有改。步骤和退回：[`pc-b-appointments-update.md`](pc-b-appointments-update.md)。
 
-- 云端：`pytest` 544、`npm test` 75 通过；解压这个 zip，用 `f287264` 建好的 `0008` 数据库 + 假资料打开过，没有改表。没有连过真的 GPiS，没有在 Windows 上跑过。
+- **同一天换成 v2**（D88 的天蓝色新外观，后端一样）：`chatbot-f287264-appointments-v2.zip`，SHA256 前 8 个字 `21474E57`，`npm test` 79 通过；解压后用同一个 `0008` 数据库 + 假资料，8 个画面都打开过，没有改表。装这一包，不要装第一包。
+- 第一包，云端：`pytest` 544、`npm test` 75 通过；解压这个 zip，用 `f287264` 建好的 `0008` 数据库 + 假资料打开过，没有改表。没有连过真的 GPiS，没有在 Windows 上跑过。
 - 页面开着、看得到的时候，每分钟读一次 A 的 GPiS（和提醒名单同一条只读 SELECT）。
 - 之后从 `main` 更新照第 9 节：`0008` → `0010`。B 的自动启动只开 `app.main`，不开 webhook；`AI_REPLIES_ENABLED` 没有写在 `.env` 就是关的，所以 AI 不会回病人。
