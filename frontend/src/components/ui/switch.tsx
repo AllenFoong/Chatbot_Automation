@@ -1,4 +1,4 @@
-// shadcn/ui Switch（new-york v4）。开是主色（青绿），关是灰色。
+// shadcn/ui Switch（new-york v4）。开是主色（天蓝），关是灰色。
 import { Switch as SwitchPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";

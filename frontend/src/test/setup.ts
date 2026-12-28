@@ -16,3 +16,15 @@ if (!("ResizeObserver" in globalThis)) {
     disconnect() {}
   };
 }
+
+// React Bits 的元件要用（看元件在不在画面上），jsdom 也没有
+if (!("IntersectionObserver" in globalThis)) {
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+}

@@ -14,7 +14,7 @@
 | [`docs/clinic-workflow.md`](docs/clinic-workflow.md) | 营业时间、医生排班、staff 如何使用 GPiS 预约、Remarks 治疗代码、待确认问题 |
 | [`sql/README.md`](sql/README.md) | Phase 1：查空档的 SQL、测试记录 |
 | [`backend/README.md`](backend/README.md) | Phase 2：FastAPI 空档 API；Phase 3：PostgreSQL（安装、建表、改表结构的步骤）；Phase 4a：员工登录、Admin API；Phase 5a：WhatsApp（Meta 测试 App、tunnel、测试清单）；Phase 5b：预约提醒（名单、Open in WhatsApp、测试清单）；资料保留（A10：提醒 90 天后删掉、测试清单）；Phase 6a-1（遮证件号码）、6a-2a（`PENDING` 的请求算占用）、6a-2b（*Entered in GPiS ✓*、*To tell patient*）、6a-2c（自动确认）、6a-3a（AI 查空档的工具）、6a-3b（AI 找病人、建请求）、6b（AI 回复）、D82（提醒最后加的一段话），各有测试清单；对照步骤 |
-| [`frontend/README.md`](frontend/README.md) | Phase 4b：Admin Platform 网页（React + TypeScript）：安装、启动、测试清单；全部换成 shadcn/ui（D83）的测试清单；画面整理（D66）的测试清单；员工账号的删除和看密码的眼睛（D75）、*To tell patient* 弹出视窗的测试清单 |
+| [`frontend/README.md`](frontend/README.md) | Phase 4b：Admin Platform 网页（React + TypeScript）：安装、启动、测试清单；全部换成 shadcn/ui（D83）的测试清单；预约总览（D86）的测试清单；画面整理（D66）的测试清单；员工账号的删除和看密码的眼睛（D75）、*To tell patient* 弹出视窗的测试清单 |
 | [`docs/deploy-pc-b.md`](docs/deploy-pc-b.md) | 5b 试跑：装到柜台电脑 B（要准备什么、安装、自动启动、备份、检查、先在开发电脑演练和记录、更新、还原备份）；脚本在 `deploy/` |
 | [`docs/pc-b-checklist.md`](docs/pc-b-checklist.md) | 去诊所装电脑 B 的打勾清单：出发前、传档案（Google Drive，不用 USB）、到了先看先问、B 和 A 的步骤和时间、B 不合要求 / 连不上 A 怎么办、离开前 |
 | [`docs/online-test.md`](docs/online-test.md) | 线上测试版（Render + Neon，D87）：只用浏览器的部署步骤、免费版的限制、有问题时怎么办；只有假资料 |
@@ -143,6 +143,8 @@
 - [x] 线上测试版初版（D87，2026-12-24）：`Dockerfile` + `app/online.py`、`app/online_main.py`（网页、API、webhook 合成一个程序）、登入次数限制 `LOGIN_LIMIT`（默认关）、没有 GPiS 时空档用假资料；没有改表、不用更新 B；云端 `pytest` 600 个，用 image 跑过；开发者要照 `docs/online-test.md` 开 Render、Neon
 - [x] AI 漏回病人消息（D85，2026-12-24）：AI 写回复时病人再传的消息会漏 → 对话记着 AI 看到哪一条（`conversations.ai_read_message_id`，migration `0010`）；同时把 PR #37 合并后才推上去、没有进 `main` 的 11 个 commit（选单、语言、改 / 取消请求、9AM 接着回、价目表）合进来，价目表的 migration 改成 `0009`（和 `main` 的 `0008` 撞号）、决定改成 D84；云端 `pytest` 576 个、Vitest 70 个；要在开发电脑照 `backend/README.md`「合并进最新的 `main`、漏回消息的修正」更新，再测 6b 清单 6–11（多了 9c）
 - [x] 电脑 B 更新到 `f287264`（2026-11-14，D82 + D83，改表 `0007` → `0008`；记录在 `docs/deploy-pc-b.md` 第 11 节）：第一次开成 Command Prompt、第一次解压的是旧版（没有 `0008`，数据库没动）→ 用 PowerShell、`chatbot-f287264.zip` 重做 → `0008 (head)`；10-28 的 `0007 (head)` 也确认了；`start.log`、`--check-gpis` 正常，网页 7 项全部对、`.old` 删了；第 9 节加了：只用 PowerShell、zip 写完整档名、解压后看 `VERSION.txt`、改表要看到 `Running upgrade`
+- [x] 预约总览页面 *Appointments*（D86，开发者 2026-12-24 要的）：像 GPiS 那样的表格，只用来看；GPiS 的预约 + 本系统待确认的请求；日期、状态、医生、搜寻、排序；`GET /api/appointments` 用提醒同一条只读 SELECT，没有改表、不用改主机 A 的帐号；云端 `pytest` 585 个、Vitest 78 个，headless Chromium 用假资料点过；要在开发电脑照 `frontend/README.md`「预约总览（D86）」测 8 项
+- [x] 预约总览的新外观 + Admin Platform 换成天蓝色（D88，2026-12-26，开发者看预览选的）：玻璃卡片、波浪图、React Bits 的 Scanner 背景（动大约 10 秒就停）；没有新套件、没有改后端；云端 Vitest 82 个，headless Chromium 用假资料点过
 
 ## 下一步
 

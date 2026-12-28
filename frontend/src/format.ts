@@ -51,6 +51,13 @@ export function clinicToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: CLINIC_TIME_ZONE }).format(now);
 }
 
+/** "2026-10-31" 加 1 天 → "2026-11-01" */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /** 60120000001 → +60120000001（wa_phone 存的是国际格式、只有数字） */
 export function formatPhone(phone: string | null): string {
   return phone ? `+${phone}` : "";
