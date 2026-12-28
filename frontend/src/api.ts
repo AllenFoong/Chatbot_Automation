@@ -202,6 +202,7 @@ export const reminders = {
 // ---------- 设置（看：所有员工；改：只有 ADMIN，后端会检查） ----------
 
 export const settings = {
+  noteRules: () => request<{ problem: string | null }>("GET", "/note-rules"),
   doctors: () => request<Doctor[]>("GET", "/doctors"),
   addDoctor: (body: { id: string; display_name: string; remark_tag: string | null }) =>
     request<Doctor>("POST", "/doctors", body),

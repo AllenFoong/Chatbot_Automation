@@ -127,6 +127,22 @@ REMINDER_SOURCE=demo
 - `TEST_DATABASE_URL` 删掉（B 上不跑测试）。
 - `.env` 有密码：只在 B 上，不复制、不拍照、不贴给 AI（规则 6）。
 
+### 检查备注的写法（D90）
+
+`python -m app.note_rules` 第一次跑会建立 `C:\ProgramData\Chatbot\note_rules.toml`。**别间诊所一定要先改里面的写法**（`notepad C:\ProgramData\Chatbot\note_rules.toml`），再跑一次，每一行都要对：
+
+```
+"1 HOUR"                      -> 60 min
+"11 HR"                       -> unclear
+"ISSUE CROWN 36"              -> held
+"ISSUE CROWN 36 *C"           -> ready
+"C/UP AFTER ISSUE DENTURE"    -> not held
+...
+[OK] All 27 examples are as expected.
+```
+
+看到 `[!!]` 就是写法和期望的结果不一样：改好才启动。
+
 ## 5. 建表、帐号、假期
 
 在 `C:\Chatbot_Automation\backend`（venv 启用中）。先确认 `.env` 指到哪个数据库（演练时 `DATABASE_URL` 还指着 `chatbot_dev`，是这样查到的）：

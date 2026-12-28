@@ -187,8 +187,11 @@ def _problems(a: ReminderAppointment, slot: int | None, rules: ClinicRules,
         problems.append(f"Dr {doctor} is on leave")
     if (day, doctor) in offday_doctors:
         problems.append(f"GPiS has an OFF DAY record for Dr {doctor}")
-    if get_note_rules().lab_work_not_arrived(a.remarks):
-        problems.append(f"Lab work not marked as arrived ({get_note_rules().arrived_mark})")
+    notes = get_note_rules()
+    if notes.says_cancelled(a.remarks):         # Status 没有改成 Canceled：可能是真的取消，也可能已经改期（D90）
+        problems.append("Remarks say cancelled or no show")
+    if notes.lab_work_not_arrived(a.remarks):
+        problems.append(f"Lab work not marked as arrived ({' or '.join(notes.arrived_marks)})")
     return problems
 
 

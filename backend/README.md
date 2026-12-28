@@ -13,7 +13,7 @@
 | 文件 | 内容 |
 |---|---|
 | `app/clinic_rules.py` | 诊所设置在程序里的样子（`ClinicRules`）；设置本身存在 PostgreSQL |
-| `clinic/note-rules.toml`、`app/note_rules.py` | 员工在 GPiS Remarks 的写法（`OFF DAY`、`1 HOUR`、`ISSUE D`、`*C`，D89）：每间诊所不一样，改文件、重开就好，不用改程序。`python -m app.note_rules` 检查 |
+| `clinic/note_rules.toml`（模板）、`app/note_rules.py` | 员工在 GPiS Remarks 的写法（`OFF DAY`、`1 HOUR`、`ISSUE D`、`*C`，D89）：每间诊所不一样，改文件、重开就好，不用改程序。真的用的是 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动时从模板复制）；`python -m app.note_rules` 检查、印出「备注 → 结果」 |
 | `app/availability.py` | 空档计算（= SQL 第 3–7 节），不连接数据库；本系统 `PENDING` 的请求也算占用（A8，Phase 6a-2a） |
 | `app/gpis.py` | 读 `Tbl_CAH_Appointment`：只有一条 `SELECT`；数据库名字不是 `GPIS_EXPECTED_DATABASE` 就拒绝 |
 | `app/main.py` | API 入口：`GET /availability`、`GET /health`，加上 `app/api/` 的 Admin API |

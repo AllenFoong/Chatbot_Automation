@@ -37,7 +37,7 @@ async def lifespan(_: FastAPI):
 
     AUTO_CONFIRM_LOOP=off 可以关掉这个背景（测试用）。webhook 小程序（webhook_main.py）没有这个背景。
     """
-    get_note_rules()          # 设置文件有错：现在就停，不要等员工打开名单才发现（D89）
+    get_note_rules()          # 设置文件有错、又没有上一份可以用：现在就停（D90）
     loop = None
     if os.environ.get("AUTO_CONFIRM_LOOP", "on").strip().lower() != "off":
         loop = auto_confirm.Loop()

@@ -17,9 +17,21 @@ from sqlalchemy.orm import Session
 from ..auth import current_staff, require_admin
 from ..db.models import ClinicClosure, ClinicSettings, Doctor, DoctorLeave, DoctorSchedule, Service
 from ..db.session import get_session
+from ..note_rules import note_rules_problem
 
 router = APIRouter(prefix="/api", tags=["settings"], dependencies=[Depends(current_staff)])
 admin = [Depends(require_admin)]
+
+
+class NoteRulesOut(BaseModel):
+    problem: str | None
+
+
+@router.get("/note-rules", response_model=NoteRulesOut)
+def note_rules() -> NoteRulesOut:
+    """设置文件有错、现在用的是上一份：每一页上面显示红色提示（D90）。"""
+    return NoteRulesOut(problem=note_rules_problem())
+
 
 # 公共假期：马来西亚全国 + Johor 州（W1、W14）
 HOLIDAY_COUNTRY, HOLIDAY_STATE = "MY", "JHR"

@@ -10,6 +10,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from "react-router";
 import * as api from "./api";
 import { useAuth, useUser } from "./auth";
 import { APP_NAME, Avatar, ErrorBox, Loading, Page, PageHeader } from "./components";
+import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert";
 import { Button } from "./components/ui/button";
 import { cn } from "./lib/utils";
 import { useLoad } from "./hooks";
@@ -126,6 +127,21 @@ function BrandMark({ size = 20, className }: { size?: number; className?: string
     >
       <ToothIcon size={size} />
     </span>
+  );
+}
+
+/** 备注写法的文件有错：系统用上一份没有错的，照常工作，但一定要有人知道（D90） */
+function NoteRulesBanner() {
+  const { data } = useLoad(() => api.settings.noteRules(), []);
+  if (!data?.problem) return null;
+  return (
+    <Alert variant="destructive" className="mb-4">
+      <AlertTitle>The note rules file has a mistake</AlertTitle>
+      <AlertDescription>
+        <p>The system is using the last good copy. Recent changes to the file are not used. Please tell the admin.</p>
+        <p className="break-all">{data.problem}</p>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -271,6 +287,7 @@ function Layout() {
       </aside>
       </div>
       <main className="min-w-0 px-4 py-4 min-[861px]:px-6 min-[861px]:pt-7 min-[861px]:pb-12 min-[1101px]:px-9">
+        <NoteRulesBanner />
         <Routes>
           <Route path="/" element={<Navigate to="/reminders" replace />} />
           <Route path="/appointments" element={<AppointmentsPage />} />

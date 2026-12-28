@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 from .confirm import GpisChoice, gpis_choices, may_send
 from .confirming import confirm_choice, used_by
 from .db.models import AppointmentRequest, ClinicSettings, Customer, RequestStatus
-from .note_rules import get_note_rules, normalize_remarks
+from .note_rules import get_note_rules
 from .reminders import CLINIC_TZ, ReminderAppointment, ReminderSource
 from .whatsapp import WhatsAppClient
 
@@ -104,6 +104,7 @@ def plan(
             and c.doctor_id == p.doctor_id.upper()
             and c.appointment_id not in used
             and has_treatment(remarks.get(c.appointment_id), p.service_code)
+            and not get_note_rules().says_cancelled(remarks.get(c.appointment_id))
             and get_note_rules().duration_slots(remarks.get(c.appointment_id)) == max(p.duration_minutes // 30, 1)
         ]
 

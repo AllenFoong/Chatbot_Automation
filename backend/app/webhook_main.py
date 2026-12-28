@@ -44,7 +44,7 @@ async def lifespan(_: FastAPI):
 
     AI_CATCH_UP_LOOP=off 可以关掉（测试用）；AI_REPLIES_ENABLED 没打开时这个背景什么都不做。
     """
-    get_note_rules()          # 设置文件有错就不启动（D89）
+    get_note_rules()          # 设置文件有错、又没有上一份可以用：现在就停（D90）
     loop = None
     if os.environ.get("AI_CATCH_UP_LOOP", "on").strip().lower() != "off":
         loop = ai_agent.CatchUpLoop()

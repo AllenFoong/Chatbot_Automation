@@ -137,7 +137,9 @@ def test_closed_status_is_not_an_appointment():
     ("VENEER 11 21", True),
     ("VENEERS *C", False),
     ("*C ISSUE CROWN", True),        # *C 要在代码后面
-    ("ISSUE CROWN *c", True),        # 一定是大写 *C（W47）
+    ("ISSUE CROWN *c", False),       # 大小写都可以（D90）
+    ("ISSUE CROWN *C/UP", True),     # C/UP 是疗程，不是 *C
+    ("ISSUE DENTURE AFTER 2 WEEKS", True),
     ("ISSUE CROWN *CROWN", True),
     ("SOFT TISSUE CHECK", False),    # TISSUE 不是 ISSUE
     ("RCT (C) 36,SC 36 (P)", False), # (C) 是以前的医生，不是 *C
@@ -150,6 +152,12 @@ def test_closed_status_is_not_an_appointment():
 ])
 def test_lab_work_needs_star_c(remarks, not_arrived):
     assert get_note_rules().lab_work_not_arrived(remarks) is not_arrived
+
+
+def test_cancelled_only_in_the_remarks_needs_staff():
+    """Status 还是 Confirmed：可能真的取消，也可能已经改期 → 不自动提醒，交给员工（D90）。"""
+    r = build(appt("10:00", remarks="S+P CNL"))
+    assert not r.ready and r.needs_staff[0].problems == ("Remarks say cancelled or no show",)
 
 
 # ---------- 号码 ----------

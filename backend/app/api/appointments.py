@@ -51,7 +51,7 @@ class AppointmentRow(BaseModel):
     doctor_name: str
     status: str              # GPiS 的原文；请求 = "PENDING"
     remarks: str             # 请求 = 疗程代码 + 备注
-    is_off_day: bool         # 医生休息的记录，不是病人（照 note-rules.toml）
+    is_off_day: bool         # 医生休息的记录，不是病人（照 note_rules.toml）
     phone: str               # 照 GPiS 的写法；请求 = +60…
 
 

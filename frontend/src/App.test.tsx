@@ -11,6 +11,13 @@ const counts = {
   "GET /api/requests?status=PENDING": ok([]),
 };
 
+it("shows a red banner on every page when the note rules file is wrong", async () => {
+  fakeApi({ "GET /api/auth/me": ok(STAFF), ...counts, "GET /api/note-rules": ok({ problem: "minutes = 45" }) });
+  renderApp("/requests");
+  expect(await screen.findByText("The note rules file has a mistake")).toBeInTheDocument();
+  expect(screen.getByText("minutes = 45")).toBeInTheDocument();
+});
+
 describe("login", () => {
   it("shows the login form when not logged in, and the error for a wrong password", async () => {
     const { calls } = fakeApi({

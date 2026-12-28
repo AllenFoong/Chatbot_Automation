@@ -15,9 +15,10 @@ from sqlalchemy import create_engine, make_url
 from sqlalchemy.orm import Session
 
 import app.config  # noqa: F401  载入 backend/.env
+from app.note_rules import TEMPLATE
 from tests.database import PASSWORD, drop_all_tables, upgrade_to_head
 
-os.environ.pop("NOTE_RULES_FILE", None)      # 测试一定用仓库里的 clinic/note-rules.toml
+os.environ["NOTE_RULES_FILE"] = str(TEMPLATE)      # 测试一定用仓库里的模板，不碰这台电脑自己的
 
 
 @pytest.fixture(autouse=True)

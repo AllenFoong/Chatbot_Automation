@@ -1,0 +1,120 @@
+# ############################################################################
+# ##  EDIT BEFORE USE - the words below belong to a Johor dental clinic.     ##
+# ##  At another clinic they give wrong times and wrong reminders,           ##
+# ##  without any error. Change every word to what YOUR staff write.         ##
+# ############################################################################
+#
+# Note rules: how staff write things in the GPiS "Remarks" box.
+#
+# Which file to edit: on Windows the first start copies this template to
+#     C:\ProgramData\Chatbot\note_rules.toml
+# Edit THAT copy, not the one in the program folder (an update replaces it).
+# Another place: write NOTE_RULES_FILE=<full path> in backend/.env.
+#
+# After a change:
+#     1. python -m app.note_rules      checks the file and prints remark -> result
+#     2. restart the system
+#
+# How words are matched:
+#   - Capitals, spaces and * do not matter: "1 HOUR" also finds "1hour" and "*1HOUR*".
+#   - A number must stand alone: "1 HR" does not match "11 HR" or "11.1 HR".
+#   - A single last letter must stand alone: "1H" does not match "1 HYGIENE".
+#   - [] means "this clinic does not write this".
+
+
+# 1. The doctor is away that day: no free times, and the record is not a patient.
+[off_day]
+words = ["OFF DAY"]
+
+
+# 2. The staff wrote that the appointment is cancelled, but the Status in GPiS is not Canceled.
+#    The reminder is held for staff. The time stays taken: "CANCELLED 3/10, NEW DATE" can be
+#    a real appointment, so the system does not guess.
+[cancel]
+words = ["CANCEL", "CANCELLED", "CANCELED", "CNL", "NO SHOW"]
+
+
+# 3. How long the appointment is. Checked in this order, the first match wins:
+#        long_appointment (longest first)  ->  normal_length  ->  unclear_length
+#    Nothing matches = 30 minutes.
+#    minutes: 60, 90, 120 ... Copy a block to add another length.
+[[long_appointment]]
+minutes = 60
+words = ["1 HOUR", "1 HR", "1H"]
+
+[[long_appointment]]
+minutes = 90
+words = [
+    "1.5 HOUR", "1.5 HR", "1.5H",
+    "1.30 HOUR", "1.30 HR", "1.30H",
+    "1 HOUR 30", "1 HOURS 30", "1 HR 30", "1H30",
+]
+
+[[long_appointment]]
+minutes = 120
+words = ["2 HOUR", "2 HR", "2H"]
+
+# Talks about hours, but is the normal 30 minutes. Not used after a number or "and":
+# "1 AND A HALF HOUR" is unclear, not 30 minutes.
+[normal_length]
+words = ["HALF HOUR", "HALF AN HOUR", "HALF HR", "1/2 HOUR", "1/2 HR", "0.5 HOUR", "0.5 HR"]
+
+# Talks about a length, but nothing above matches (for example "3 HOUR").
+# The system does not guess: staff must check that day.
+[unclear_length]
+words = ["HOUR"]
+words_after_a_number = ["HR", "H"]      # "3HR" and "11H" count, "HR" alone does not
+
+
+# 4. Work that comes from the dental lab. The reminder is held for staff until a mark
+#    is written AFTER the code: "ISSUE CROWN 36 *C" is ready, "ISSUE CROWN 36" is not.
+[lab_work]
+codes = [
+    "ISSUE CROWN", "ISSUE C",
+    "ISSUE BRIDGE", "ISSUE B",
+    "ISSUE DENTURE", "ISSUE D",
+    "ISSUE IMPLANT",
+    "MMR",
+    "TRY-IN",                           # also finds "TRY IN" and "TRYIN"
+    "VENEER", "VENEERS",
+]
+arrived_marks = ["*C"]                  # must end in a letter; *c is the same
+
+# Only when the word stands directly BEFORE the code:
+#   "C/UP AFTER ISSUE DENTURE"      a check-up, nothing to wait for
+#   "ISSUE DENTURE AFTER 2 WEEKS"   still held
+not_needed_after = ["AFTER"]
+
+
+# 5. Check your file: remark = the result you expect. The system does not accept the file
+#    if a result is different. Change these together with the words above.
+#    Results: 30 min, 60 min ..., unclear, off day, cancelled,
+#             held / ready / not held (lab work). Two results: "60 min, held".
+[examples]
+"S+P (P)" = "30 min"
+"20MIN!!!" = "30 min"
+"1 HOUR" = "60 min"
+"*1hour*" = "60 min"
+"RCT 36 1 HOUR" = "60 min"
+"SCALING (1H)" = "60 min"
+"1H" = "60 min"
+"1.5H" = "90 min"
+"1 HOUR 30" = "90 min"
+"2 HOURS" = "120 min"
+"HALF HOUR" = "30 min"
+"1 AND A HALF HOUR" = "unclear"
+"11 HR" = "unclear"
+"11 HOUR" = "unclear"
+"11H" = "unclear"
+"11.30 HOUR" = "unclear"
+"3 HOUR" = "unclear"
+"Dr off day" = "off day"
+"CANCELLED" = "cancelled"
+"NO SHOW" = "cancelled"
+"ISSUE CROWN 36" = "held"
+"ISSUE CROWN 36 *C" = "ready"
+"ISSUE CROWN 36 *c" = "ready"
+"ISSUE D(P)" = "held"
+"ISSUE DENTURE AFTER 2 WEEKS" = "held"
+"C/UP AFTER ISSUE DENTURE" = "not held"
+"ISSUE BRIDGE 1 HOUR" = "60 min, held"
