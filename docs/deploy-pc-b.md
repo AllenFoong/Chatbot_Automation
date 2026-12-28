@@ -138,10 +138,12 @@ REMINDER_SOURCE=demo
 "ISSUE CROWN 36 *C"           -> ready
 "C/UP AFTER ISSUE DENTURE"    -> not held
 ...
-[OK] All 27 examples are as expected.
+[OK] All 35 examples are as expected.
 ```
 
 看到 `[!!]` 就是写法和期望的结果不一样：改好才启动。
+
+**告诉员工**：病人取消时，要在 GPiS 把 Status 改成 `Canceled`。只在 Remarks 写 `CANCEL` / `NO SHOW` 的，系统不提醒病人（放在 *Needs staff*），但**那个时段照样算有人**，不会再推荐给别人：系统不猜是取消还是改期。没有改 Status，那天会看起来比实际满。
 
 ## 5. 建表、帐号、假期
 

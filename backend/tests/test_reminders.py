@@ -1,5 +1,6 @@
 """提醒名单（app/reminders.py）：全部是假名字、假号码。规则见 docs/architecture.md 8.3、D41、D49–D51。"""
 
+import re
 from collections import namedtuple
 from dataclasses import replace
 from datetime import date
@@ -158,6 +159,16 @@ def test_cancelled_only_in_the_remarks_needs_staff():
     """Status 还是 Confirmed：可能真的取消，也可能已经改期 → 不自动提醒，交给员工（D90）。"""
     r = build(appt("10:00", remarks="S+P CNL"))
     assert not r.ready and r.needs_staff[0].problems == ("Remarks say cancelled or no show",)
+
+
+def test_note_rules_summary_has_no_patient_data():
+    from app.reminders_cli import note_rules_summary
+
+    out = "\n".join(note_rules_summary([
+        appt("10:00", remarks="ISSUE CROWN SECRET"), appt("11:00", remarks="ISSUE CROWN *C 1 HOUR"),
+    ]))
+    assert re.search(r"held +1 ", out) and re.search(r"ready +1 ", out) and re.search(r"60 min +1 ", out)
+    assert not re.search(r"secret|demo|012", out.split("Newest")[1], re.I)
 
 
 # ---------- 号码 ----------

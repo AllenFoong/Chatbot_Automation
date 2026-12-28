@@ -1361,3 +1361,30 @@ npm run build                 # ✓ built
   没有消息时写在哪里；`npm test` → 66 passed（边打边变、旧的那段话换掉不会出现两次、没有消息、和后端一样的整理）；
   headless Chromium 1366 / 400 宽：预览最后是 `See you!` + 空一行 + 打的两行。
 
+## 备注写法的文件（D89–D91）
+
+Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动从 `clinic/note_rules.toml` 复制）。没有改表。GitHub 每个 PR 会在 Windows 上测：复制到 ProgramData、记事本的 BOM、写错时用上一份、全部 `pytest`。下面是 GitHub 测不到的：真的画面、真的 `GPiS_Dev`。
+
+### 完成的条件（在开发电脑上测试，Windows PowerShell，`backend` 里、venv 启用中）
+
+1. 检查文件：
+   ```powershell
+   python -m app.note_rules
+   ```
+   → 第一行是 `File: C:\ProgramData\Chatbot\note_rules.toml`，最后一行 `[OK] All 35 examples are as expected.`
+2. `GPiS_Dev` 的备注读成什么（只有数目和 AppointmentID，没有名字、号码、Remarks，可以贴给 AI）：
+   ```powershell
+   python -m app.reminders_cli --note-rules 2026-07-01 2026-09-28
+   ```
+   → `held`、`ready`、`unclear`、`60 min` 各拿一两个 ID 在 GPiS 看 Remarks，结果要对。`unclear` 很多的话把数目告诉 AI。
+3. 真的提醒会留住、会放行：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
+   ```powershell
+   python -m app.reminders_cli 2026-09-28
+   ```
+   → `held` 的在 `NEEDS_STAFF`，原因有 `Lab work not marked as arrived (*C)`；`ready` 的没有这个原因。
+4. 红色提示：先照平常启动 Admin API 和网页、登入一次，停下 Admin API，再
+   ```powershell
+   notepad C:\ProgramData\Chatbot\note_rules.toml      # 第一个 minutes = 60 改成 45，存档
+   ```
+   → 再启动 Admin API：照样启动，视窗有 `Using the last good copy`，每一页上面有红色的 *The note rules file has a mistake*。
+5. 改回 `minutes = 60`、存档、重开 Admin API → 红色提示不见了。

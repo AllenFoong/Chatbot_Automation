@@ -29,7 +29,8 @@ words = ["OFF DAY"]
 
 # 2. The staff wrote that the appointment is cancelled, but the Status in GPiS is not Canceled.
 #    The reminder is held for staff. The time stays taken: "CANCELLED 3/10, NEW DATE" can be
-#    a real appointment, so the system does not guess.
+#    a real appointment, so the system does not guess. A patient who really cancelled keeps
+#    blocking the slot until staff change the Status in GPiS.
 [cancel]
 words = ["CANCEL", "CANCELLED", "CANCELED", "CNL", "NO SHOW"]
 
@@ -38,6 +39,9 @@ words = ["CANCEL", "CANCELLED", "CANCELED", "CNL", "NO SHOW"]
 #        long_appointment (longest first)  ->  normal_length  ->  unclear_length
 #    Nothing matches = 30 minutes.
 #    minutes: 60, 90, 120 ... Copy a block to add another length.
+#    Minutes written straight after the length are added, no extra words needed:
+#    "2 HOUR 30" = 150, "1 HOUR 45" = 105, "1 HOUR 20 MIN" = 80. Without MIN only 15, 30
+#    and 45 count; another number ("1 HOUR 36") can be a tooth, so it is unclear.
 [[long_appointment]]
 minutes = 60
 words = ["1 HOUR", "1 HR", "1H"]
@@ -47,7 +51,6 @@ minutes = 90
 words = [
     "1.5 HOUR", "1.5 HR", "1.5H",
     "1.30 HOUR", "1.30 HR", "1.30H",
-    "1 HOUR 30", "1 HOURS 30", "1 HR 30", "1H30",
 ]
 
 [[long_appointment]]
@@ -68,6 +71,7 @@ words_after_a_number = ["HR", "H"]      # "3HR" and "11H" count, "HR" alone does
 
 # 4. Work that comes from the dental lab. The reminder is held for staff until a mark
 #    is written AFTER the code: "ISSUE CROWN 36 *C" is ready, "ISSUE CROWN 36" is not.
+#    Every code needs its own mark: "ISSUE CROWN, ISSUE BRIDGE *C" is still held.
 [lab_work]
 codes = [
     "ISSUE CROWN", "ISSUE C",
@@ -100,7 +104,12 @@ not_needed_after = ["AFTER"]
 "1H" = "60 min"
 "1.5H" = "90 min"
 "1 HOUR 30" = "90 min"
+"1 HOUR 45" = "105 min"
+"1 HOUR 20 MIN" = "80 min"
+"1 HOUR AND A HALF" = "90 min"
+"1 HOUR 36" = "unclear"
 "2 HOURS" = "120 min"
+"2 HOUR 30" = "150 min"
 "HALF HOUR" = "30 min"
 "1 AND A HALF HOUR" = "unclear"
 "11 HR" = "unclear"
@@ -115,6 +124,9 @@ not_needed_after = ["AFTER"]
 "ISSUE CROWN 36 *C" = "ready"
 "ISSUE CROWN 36 *c" = "ready"
 "ISSUE D(P)" = "held"
+"ISSUE CROWN *C, ISSUE BRIDGE" = "held"
+"ISSUE CROWN, ISSUE BRIDGE *C" = "held"
+"ISSUE CROWN *C, ISSUE BRIDGE *C" = "ready"
 "ISSUE DENTURE AFTER 2 WEEKS" = "held"
 "C/UP AFTER ISSUE DENTURE" = "not held"
 "ISSUE BRIDGE 1 HOUR" = "60 min, held"

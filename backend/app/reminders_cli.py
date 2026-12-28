@@ -3,6 +3,7 @@
 用法（在 backend/ 里）：
     python -m app.reminders_cli                 今天要提醒的日期（明天；假期前连后天）
     python -m app.reminders_cli 2026-09-02      指定预约日期（开发时拿 GPiS_Dev 的某一天当「明天」）
+    python -m app.reminders_cli --note-rules 2026-07-01 2026-09-28   备注的写法在 GPiS 里读成什么（只有数目和 ID，D91）
     python -m app.reminders_cli --check-gpis    检查 GPiS 有没有名单要用的栏位（只印栏位名字）、帐号是不是只读的
 
 预约读 GPiS（或 REMINDER_SOURCE=demo 的假资料），诊所设置读本系统的 PostgreSQL。
@@ -12,6 +13,7 @@
 from __future__ import annotations
 
 import sys
+from collections import defaultdict
 from datetime import date
 
 from fastapi import HTTPException
@@ -23,7 +25,8 @@ from .db.reminders import opted_out_phones
 from .db.rules import load_clinic_rules
 from .db.session import new_session
 from .gpis import GpisReader, NotReadOnlyError, permission_problems
-from .reminders import ReminderList, build_reminder_list, clinic_today, reminder_dates
+from .note_rules import get_note_rules, note_rules_file
+from .reminders import ReminderAppointment, ReminderList, build_reminder_list, clinic_today, reminder_dates
 
 
 def summary(result: ReminderList, source_label: str) -> list[str]:
@@ -58,6 +61,19 @@ def summary(result: ReminderList, source_label: str) -> list[str]:
                     f"{(ln.status or '')[:10]:<11}{reasons}"
                 )
     return out
+
+
+def note_rules_summary(rows: list[ReminderAppointment]) -> list[str]:
+    """每一种结果有几个、最新的 5 个 ID（在 GPiS 里查得到）。没有名字、号码、Remarks（D44）。"""
+    rules = get_note_rules()
+    ids: dict[str, list[int]] = defaultdict(list)
+    for a in rows:
+        for result in rules.describe(a.remarks or "").split(", "):
+            ids[result].append(a.appointment_id)
+    lines = [f"File: {note_rules_file()}", f"Appointments: {len(rows)}", "", f"{'Result':<12}{'Count':>7}   Newest AppointmentIDs"]
+    for result, found in sorted(ids.items(), key=lambda x: (-len(x[1]), x[0])):
+        lines.append(f"{result:<12}{len(found):>7}   {', '.join(map(str, sorted(found)[-5:]))}")
+    return lines
 
 
 def check_gpis() -> int:
@@ -103,6 +119,10 @@ def main(argv: list[str]) -> int:
 def _run(argv: list[str]) -> int:
     if argv == ["--check-gpis"]:
         return check_gpis()
+    if len(argv) == 3 and argv[0] == "--note-rules":
+        first, last = date.fromisoformat(argv[1]), date.fromisoformat(argv[2])
+        print("\n".join(note_rules_summary(get_reminder_source().reminder_appointments(first, last))))
+        return 0
     if len(argv) > 1 or (argv and argv[0].startswith("-")):
         print(__doc__)
         return 2

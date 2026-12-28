@@ -50,6 +50,24 @@ def test_template_examples():
     assert len(rules.examples) >= 20 and rules.describe("1 HOUR") == "60 min"
 
 
+@pytest.mark.parametrize("remarks, result", [
+    ("2 HOURS 30MINS", "150 min"), ("*1 HOUR* 45", "105 min"), ("1H45", "105 min"), ("1 HR & 15 MIN", "75 min"),
+    ("1 HOUR + 30", "90 min"), ("1 HOUR 5 MIN", "65 min"), ("1 HOUR 90 MIN", "unclear"), ("(1H) 36", "60 min"),
+    ("1 HOUR 30/10", "60 min"), ("1 HOUR 10:30", "60 min"), ("1 HOUR 0123456", "60 min"), ("1 HOUR, 36", "60 min"),
+    ("1 HOUR RCT 45", "60 min"), ("1 HOUR HALF DENTURE", "60 min"), ("RCT 45 1 HOUR", "60 min"),
+    ("ISSUE CROWN 36, ISSUE BRIDGE 44", "held"),
+    ("C/UP AFTER ISSUE CROWN, ISSUE BRIDGE *C", "ready"), ("ISSUE BRIDGE, C/UP AFTER ISSUE CROWN *C", "held"),
+    ("MMR *C + TRY IN *c 1 HOUR 45", "105 min, ready"),
+])
+def test_minutes_are_added_and_every_code_needs_its_mark(remarks, result):
+    assert parse_note_rules(TEXT).describe(remarks) == result
+
+
+def test_part_of_a_slot_takes_the_whole_slot():
+    rules = parse_note_rules(TEXT)
+    assert [rules.duration_slots(r) for r in ("1 HOUR 45", "2 HOUR 30", "1 HOUR 5 MIN", "S+P")] == [4, 5, 3, 1]
+
+
 def test_another_clinic_uses_its_own_words(rules_file):
     rules_file.write_bytes(b"\xef\xbb\xbf" + OTHER_CLINIC.encode())       # 记事本存的 BOM
     rules = get_note_rules()
@@ -74,7 +92,7 @@ def test_another_clinic_uses_its_own_words(rules_file):
     ("minutes = 60\n", "minutes = 45\n", "minutes = 45"),
     ("minutes = 60\n", "minutes = 30\n", "minutes = 30"),
     ("minutes = 60\n", "minutes = 90\n", "twice"),
-    ('"2 HOUR", "2 HR"', '"2 HOUR", "1 HR"', '"1 HR 30" should be 90 min, but the file makes it 120 min'),
+    ('"2 HOUR", "2 HR"', '"2 HOUR", "1 HR"', '"1 HR" should be 60 min, but the file makes it 120 min'),
     ('"11 HR" = "unclear"', '"11 HR" = "60 min"', '"11 HR" is unclear, expected 60 min'),
 ])
 def test_mistakes_are_explained(old, new, message):

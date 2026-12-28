@@ -29,6 +29,21 @@ _GAP = r"[\s*]*"            # 写法的字中间可以有空格、*
 # 前面是数字或「1 AND A」的 HALF HOUR 不是 30 分钟（1 AND A HALF HOUR = 90）
 _MORE_THAN_HALF = re.compile(r"(?:[0-9&+]|(?<![A-Z])(?:AND|N|A))[\s*]*$", re.I)
 
+# 时长后面紧接的数字：2 HOUR 30、1 HOUR 20 MIN、1 HOUR AND A HALF（D91）
+_JOIN = rf"S?{_GAP}(?:(?:AND|&|\+){_GAP})?"
+_EXTRA = re.compile(rf"{_JOIN}([0-9]+){_GAP}MIN", re.I)
+_EXTRA_BARE = re.compile(rf"{_JOIN}([0-9]{{2}})(?![0-9]|[/:.][0-9])", re.I)      # 不是日期、时间、电话
+_EXTRA_HALF = re.compile(rf"S?{_GAP}(?:AND|&){_GAP}(?:A{_GAP})?HALF(?![A-Z])", re.I)
+
+
+def _extra_minutes(r: str, at: int) -> int | None:
+    """时长后面再加几分钟；没有 = 0；看不懂 = None。没有写 MIN 的只认 15、30、45：36 可能是牙位。"""
+    if m := _EXTRA.match(r, at):
+        return int(m[1]) if int(m[1]) < 60 else None
+    if m := _EXTRA_BARE.match(r, at):
+        return int(m[1]) if m[1] in ("15", "30", "45") else None
+    return 30 if _EXTRA_HALF.match(r, at) else 0
+
 
 class NoteRulesError(RuntimeError):
     """设置文件找不到或写错。"""
@@ -90,7 +105,8 @@ class NoteRules:
 
         keep("_off_day", _any([_phrase(w) for w in self.off_day]))
         keep("_cancel", _codes(self.cancel))
-        keep("_long", [(slots, _any([_phrase(w) for w in words])) for slots, words in self.long_appointments])
+        keep("_long", [(slots * SLOT_MINUTES, _any([_phrase(w) for w in sorted(words, key=len, reverse=True)]))
+                       for slots, words in self.long_appointments])
         keep("_normal", _any([_phrase(w) for w in self.normal_length]))
         keep("_unclear", _any([_phrase(w) for w in self.unclear_words]
                               + [f"[0-9]{_GAP}{_phrase(w)}" for w in self.unclear_after_number]))
@@ -104,45 +120,55 @@ class NoteRules:
     def says_cancelled(self, remarks: str | None) -> bool:
         return self._cancel.search(remarks or "") is not None
 
-    def _length(self, remarks: str | None) -> int | None:
-        """占几格；None = 有写时长但看不懂。先后：长的 → 平常的 → 看不懂的。"""
+    def _minutes(self, remarks: str | None) -> int | None:
+        """几分钟；None = 有写时长但看不懂。先后：长的 → 平常的 → 看不懂的。"""
         r = remarks or ""
-        for slots, pattern in self._long:
-            if pattern.search(r):
-                return slots
+        found = [
+            None if (extra := _extra_minutes(r, m.end())) is None else minutes + extra
+            for minutes, pattern in self._long for m in pattern.finditer(r)
+        ]
+        if found:
+            return None if None in found else max(found)
         rest = self._normal.sub(lambda m: m[0] if _MORE_THAN_HALF.search(r[:m.start()]) else " ", r)
-        return None if self._unclear.search(rest) else 1
+        return None if self._unclear.search(rest) else SLOT_MINUTES
 
     def duration_slots(self, remarks: str | None) -> int:
-        return self._length(remarks) or 1
+        """占几格，不够一格也算一格：105 分钟 = 4 格。看不懂的当 1 格，另外转人工。"""
+        return -(-(self._minutes(remarks) or SLOT_MINUTES) // SLOT_MINUTES)
 
     def length_is_unclear(self, remarks: str | None) -> bool:
         """→ 当天转人工。"""
-        return self._length(remarks) is None
+        return self._minutes(remarks) is None
 
-    def _lab_status(self, remarks: str | None) -> str | None:
+    def lab_status(self, remarks: str | None) -> str | None:
+        """held（还有东西没到）/ ready / not held（不用等）；None = 没有技工所的代码。"""
         r = remarks or ""
-        found = list(self._lab.finditer(r))
-        if not found:
+        codes = list(self._lab.finditer(r))
+        if not codes:
             return None
+        ends = [m.start() for m in codes[1:]] + [len(r)]
+        # 每个代码到下一个代码之前，要有自己的「到了」：ISSUE CROWN *C, ISSUE BRIDGE 的牙桥还没到（D91）
         # 紧接在 AFTER 后面的代码不算（D57）；AFTER 在代码后面照常要等
-        needed = next((m for m in found if not self._not_needed.search(r[:m.start()])), None)
-        if needed is None:
+        arrived = [
+            self._arrived.search(r[m.end():end]) is not None
+            for m, end in zip(codes, ends) if not self._not_needed.search(r[:m.start()])
+        ]
+        if not arrived:
             return "not held"
-        return "ready" if self._arrived.search(r, needed.end()) else "held"
+        return "ready" if all(arrived) else "held"
 
     def lab_work_not_arrived(self, remarks: str | None) -> bool:
         """有要等技工所的代码，但后面没有「到了」的记号（D50、D51）。"""
-        return self._lab_status(remarks) == "held"
+        return self.lab_status(remarks) == "held"
 
     def describe(self, remarks: str) -> str:
         """这条备注的结果，[examples] 用的写法。"""
-        slots = self._length(remarks)
+        minutes = self._minutes(remarks)
         results = [
             "off day" if self.is_off_day(remarks) else None,
             "cancelled" if self.says_cancelled(remarks) else None,
-            "unclear" if slots is None else f"{slots * SLOT_MINUTES} min" if slots > 1 else None,
-            self._lab_status(remarks),
+            "unclear" if minutes is None else f"{minutes} min" if minutes > SLOT_MINUTES else None,
+            self.lab_status(remarks),
         ]
         return ", ".join(r for r in results if r) or f"{SLOT_MINUTES} min"
 
