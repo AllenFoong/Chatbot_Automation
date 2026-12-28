@@ -145,7 +145,9 @@ def _run(argv: list[str]) -> int:
         return check_gpis()
     if len(argv) == 3 and argv[0] == "--note-rules":
         first, last = date.fromisoformat(argv[1]), date.fromisoformat(argv[2])
-        print("\n".join(note_rules_summary(get_reminder_source().reminder_appointments(first, last))))
+        source = get_reminder_source()
+        print(f"Source: {source.label}   Dates: {first} to {last}")
+        print("\n".join(note_rules_summary(source.reminder_appointments(first, last))))
         return 0
     if len(argv) > 1 or (argv and argv[0].startswith("-")):
         print(__doc__)
