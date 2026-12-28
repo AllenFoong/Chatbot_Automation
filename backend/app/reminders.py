@@ -7,6 +7,7 @@
 - 不确定的不自动发，交给员工看，写明原因（画面是英文，D24）。
 - 同一个号码、同一天的预约合成一条：NAME: A & B（D49）。
 - 要等技工所的预约，Remarks 后面要有 *C 才发（D50、D51）。
+- Remarks 的写法在设置文件（note_rules.py，D89）。
 - Remarks 只在内存里判断 OFF DAY、*C，不会出现在输出里（D44）。
 """
 
@@ -19,8 +20,9 @@ from datetime import date, datetime, time, timedelta, timezone
 from enum import StrEnum
 from typing import Protocol
 
-from .availability import IGNORED_STATUSES, SLOT_MINUTES, normalize_remarks, parse_slot
+from .availability import IGNORED_STATUSES, SLOT_MINUTES, parse_slot
 from .clinic_rules import ClinicRules, DaySchedule
+from .note_rules import get_note_rules
 from .phone import normalize_phone
 
 # 马来西亚没有夏令时间，固定 UTC+8（不用 zoneinfo：Windows 没有装 tzdata 会找不到时区）
@@ -29,16 +31,6 @@ CLINIC_TZ = timezone(timedelta(hours=8))
 REMINDABLE_STATUSES = {"confirmed"}             # Closed 不提醒（D76），见 build_reminder_list
 MAX_LINES_PER_MESSAGE = 5
 MAX_DAYS_AHEAD = 14                              # 连休再长，也只往后找两个星期
-
-# 要等技工所的代码（W39、W47）；ISSUE D = ISSUE DENTURE（D77）：Remarks 后面要有 *C = 东西已经送到诊所
-_LAB_WORK = re.compile(
-    r"(?<![A-Z])(?:ISSUE\s*(?:CROWN|BRIDGE|IMPLANT|DENTURE|C|B|D)|MMR|TRY\s*-?\s*IN|VENEERS?)(?![A-Z])",
-    re.IGNORECASE,
-)
-# 一定写成 *C（D51）：大写 C 紧跟在 * 后面，后面不能再接字母
-_ARRIVED = re.compile(r"\*C(?![A-Za-z])")
-# 代码前面是 AFTER = 已经装好之后的复诊（例 C/UP AFTER ISSUE DENTURE），不用等技工所（D57）
-_AFTER = re.compile(r"AFTER\s*$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -83,13 +75,6 @@ def phone_kind(phone: str | None) -> PhoneKind:
     if phone.startswith("65"):
         return PhoneKind.SG_MOBILE if phone[2:3] in ("8", "9") else PhoneKind.LANDLINE
     return PhoneKind.OTHER_COUNTRY
-
-
-def lab_work_not_arrived(remarks: str | None) -> bool:
-    """有要等技工所的代码，但后面没有 *C（D50、D51）。只认 *C 在代码后面；AFTER 后面的代码不算（D57）。"""
-    r = remarks or ""
-    m = next((m for m in _LAB_WORK.finditer(r) if not _AFTER.search(r, 0, m.start())), None)
-    return m is not None and _ARRIVED.search(r, m.end()) is None
 
 
 def clinic_today(now: datetime | None = None) -> date:
@@ -202,8 +187,8 @@ def _problems(a: ReminderAppointment, slot: int | None, rules: ClinicRules,
         problems.append(f"Dr {doctor} is on leave")
     if (day, doctor) in offday_doctors:
         problems.append(f"GPiS has an OFF DAY record for Dr {doctor}")
-    if lab_work_not_arrived(a.remarks):
-        problems.append("Lab work not marked as arrived (*C)")
+    if get_note_rules().lab_work_not_arrived(a.remarks):
+        problems.append(f"Lab work not marked as arrived ({get_note_rules().arrived_mark})")
     return problems
 
 
@@ -267,7 +252,7 @@ def build_reminder_list(
     offday_doctors = {
         (a.appointment_date, (a.doctor_id or "").strip().upper())
         for a in appointments
-        if a.appointment_date in wanted and "OFFDAY" in normalize_remarks(a.remarks)
+        if a.appointment_date in wanted and get_note_rules().is_off_day(a.remarks)
     }
     not_appointments: Counter[str] = Counter()
     # key → [(contact_id, line), …]；同一个号码、同一天一组；没有号码的病人各自一组
@@ -289,7 +274,7 @@ def build_reminder_list(
         if (a.status or "").strip().lower() == "closed":
             not_appointments["Closed (patient already came)"] += 1
             continue
-        if "OFFDAY" in normalize_remarks(a.remarks):
+        if get_note_rules().is_off_day(a.remarks):
             not_appointments["OFF DAY record"] += 1
             continue
         if (a.time_slot or "").strip() == "00:00":

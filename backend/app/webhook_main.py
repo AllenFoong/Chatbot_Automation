@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from . import ai_agent, webhook
+from .note_rules import get_note_rules
 
 # 在视窗里看得到"收到几条消息"这类记录（只有数量和 ID，没有消息内容和电话号码，D38）
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
@@ -43,6 +44,7 @@ async def lifespan(_: FastAPI):
 
     AI_CATCH_UP_LOOP=off 可以关掉（测试用）；AI_REPLIES_ENABLED 没打开时这个背景什么都不做。
     """
+    get_note_rules()          # 设置文件有错就不启动（D89）
     loop = None
     if os.environ.get("AI_CATCH_UP_LOOP", "on").strip().lower() != "off":
         loop = ai_agent.CatchUpLoop()

@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements-lock.txt
 COPY backend/alembic.ini ./
 COPY backend/migrations ./migrations
 COPY backend/app ./app
+COPY backend/clinic ./clinic
 COPY --from=web /web/dist /srv/frontend/dist
 
 # 不是秘密的设定写在这里；密码、token、API key 只填在 Render 的 Environment

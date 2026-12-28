@@ -72,7 +72,7 @@ function statusTabs(all: AppointmentRow[], filtered: AppointmentRow[]) {
 const isCancelled = (r: AppointmentRow) => r.kind === "GPIS" && /^(cancell?ed|postponed?)$/i.test(r.status);
 /** 图上算一位病人：取消的、00:00 的提醒、OFF DAY 记录不算（和空档的规则一样）；待确认的请求另外一个颜色 */
 export const isPatient = (r: AppointmentRow) =>
-  !isCancelled(r) && /^\d\d:\d\d$/.test(r.time ?? "") && r.time !== "00:00" && !/OFF\s*DAY/i.test(r.remarks);
+  !isCancelled(r) && /^\d\d:\d\d$/.test(r.time ?? "") && r.time !== "00:00" && !r.is_off_day;
 
 /** 医生的颜色、等诊所处理的颜色：在 index.css 的 :root */
 const DOCTOR_COLORS = ["var(--doc-1)", "var(--doc-2)", "var(--doc-3)", "var(--doc-4)"] as const;

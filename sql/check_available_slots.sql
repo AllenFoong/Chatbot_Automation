@@ -100,6 +100,7 @@ WHERE a.AppointmentDate >= @Date
   AND a.DoctorID = @DoctorID
   AND ISNULL(a.Status, N'') NOT IN (N'Canceled', N'Postpone');
 
+-- 下面 OFF DAY、时长的写法和 backend/clinic/note-rules.toml 一样（D89）：改了那边，对照之前这里也要改
 -- OFF DAY：任何联系人、任何时段（包括 00:00），去掉空格后含 OFFDAY（C5；OFF SUNDAY 不算）
 UPDATE @Appt SET IsOffDay = CASE WHEN R LIKE N'%OFFDAY%' THEN 1 ELSE 0 END;
 

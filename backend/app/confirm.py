@@ -13,7 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, time
 
-from .availability import IGNORED_STATUSES, normalize_remarks, parse_slot
+from .availability import IGNORED_STATUSES, parse_slot
+from .note_rules import get_note_rules
 from .reminders import ReminderAppointment, ReminderSource, ReminderText, _clean_name, _time_12h
 
 
@@ -48,7 +49,7 @@ def gpis_choices(appointments: list[ReminderAppointment], clinic_contact_id: int
             or minutes is None
             or (a.status or "").strip().lower() in IGNORED_STATUSES
             or a.contact_id == clinic_contact_id
-            or "OFFDAY" in normalize_remarks(a.remarks)
+            or get_note_rules().is_off_day(a.remarks)
         ):
             continue
         seen.add(a.appointment_id)

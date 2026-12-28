@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 import app.config  # noqa: F401  载入 backend/.env
 from tests.database import PASSWORD, drop_all_tables, upgrade_to_head
 
+os.environ.pop("NOTE_RULES_FILE", None)      # 测试一定用仓库里的 clinic/note-rules.toml
+
 
 @pytest.fixture(autouse=True)
 def _no_auto_confirm_loop(monkeypatch):

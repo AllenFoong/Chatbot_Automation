@@ -8,8 +8,9 @@ import pytest
 
 from app.gpis import GpisReader, missing_columns
 from app.reminder_demo import DemoReminderSource
+from app.note_rules import get_note_rules
 from app.reminders import (
-    PhoneKind, ReminderAppointment, ReminderText, build_reminder_list, clinic_today, lab_work_not_arrived,
+    PhoneKind, ReminderAppointment, ReminderText, build_reminder_list, clinic_today,
     phone_kind, reminder_dates,
 )
 from app.reminders_cli import summary
@@ -148,7 +149,7 @@ def test_closed_status_is_not_an_appointment():
     (None, False),
 ])
 def test_lab_work_needs_star_c(remarks, not_arrived):
-    assert lab_work_not_arrived(remarks) is not_arrived
+    assert get_note_rules().lab_work_not_arrived(remarks) is not_arrived
 
 
 # ---------- 号码 ----------

@@ -272,6 +272,8 @@ export interface AppointmentRow {
   /** GPiS 的原文（Confirmed、Closed、Canceled …）；请求 = "PENDING" */
   status: string;
   remarks: string;
+  /** 医生休息的记录，不是病人（诊所的写法在 backend 的 note-rules.toml） */
+  is_off_day: boolean;
   phone: string;
 }
 

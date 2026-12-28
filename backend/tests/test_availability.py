@@ -9,10 +9,9 @@ from app.availability import (
     GpisAppointment,
     HeldRequest,
     check_available_slots,
-    duration_slots,
-    normalize_remarks,
 )
 from app.clinic_rules import ClinicRules
+from app.note_rules import get_note_rules
 from tests.rules import RULES
 
 TUE, WED, THU, FRI = date(2026, 9, 1), date(2026, 9, 2), date(2026, 9, 3), date(2026, 9, 4)
@@ -134,7 +133,7 @@ def test_t8_one_hour_blocks_two_slots():
     ("20MIN", 1), ("45 MIN", 1), ("S+P", 1), ("", 1),
 ])
 def test_duration_patterns(remarks, expected):
-    assert duration_slots(normalize_remarks(remarks)) == expected
+    assert get_note_rules().duration_slots(remarks) == expected
 
 
 def test_one_and_half_hour_blocks_three_slots():

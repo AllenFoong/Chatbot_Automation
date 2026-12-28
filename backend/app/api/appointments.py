@@ -25,6 +25,7 @@ from ..availability import parse_slot
 from ..db.models import AppointmentRequest, Doctor, RequestStatus
 from ..db.session import get_session
 from ..gpis import WrongDatabaseError
+from ..note_rules import get_note_rules
 from ..reminders import ReminderAppointment, ReminderSource, clinic_today
 from .reminders import get_reminder_source
 
@@ -50,6 +51,7 @@ class AppointmentRow(BaseModel):
     doctor_name: str
     status: str              # GPiS 的原文；请求 = "PENDING"
     remarks: str             # 请求 = 疗程代码 + 备注
+    is_off_day: bool         # 医生休息的记录，不是病人（照 note-rules.toml）
     phone: str               # 照 GPiS 的写法；请求 = +60…
 
 
@@ -80,6 +82,7 @@ def _gpis_row(a: ReminderAppointment, doctor_names: dict[str, str]) -> Appointme
         key=f"gpis-{a.appointment_id}", kind=RowKind.GPIS, date=a.appointment_date, time=_time(a.time_slot),
         patient_name=_text(a.contact_name), doctor_id=doctor, doctor_name=doctor_names.get(doctor, doctor),
         status=_text(a.status), remarks=_text(a.remarks), phone=_text(a.hp_no),
+        is_off_day=get_note_rules().is_off_day(a.remarks),
     )
 
 
@@ -91,7 +94,7 @@ def _request_row(r: AppointmentRequest, doctor_names: dict[str, str]) -> Appoint
         patient_name=r.customer.name, doctor_id=r.doctor_id or "",
         doctor_name=doctor_names.get(r.doctor_id, r.doctor_id) if r.doctor_id else "",
         status=r.status.value, remarks=" · ".join(filter(None, (r.service_code, _text(r.notes)))),
-        phone=f"+{phone}" if phone else "",
+        phone=f"+{phone}" if phone else "", is_off_day=False,
     )
 
 
