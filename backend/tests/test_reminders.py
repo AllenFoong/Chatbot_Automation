@@ -165,10 +165,16 @@ def test_note_rules_summary_has_no_patient_data():
     from app.reminders_cli import note_rules_summary
 
     out = "\n".join(note_rules_summary([
-        appt("10:00", remarks="ISSUE CROWN SECRET"), appt("11:00", remarks="ISSUE CROWN *C 1 HOUR"),
+        appt("10:00", remarks="ISSUE CROWN SECRET"), appt("11:00", remarks="ISSUE CROWN *C, MMR 1 HOUR"),
+        appt("12:00", remarks="MMR *C"), appt("13:00", remarks="SECRET 11 HR 0123456"),
+        appt("14:00", remarks="CANCELLED"), appt("15:00", remarks="CANCELLED", status="Canceled"),
+        appt("16:00", remarks="secret 1 hour 36 012-3456789"),
     ]))
-    assert re.search(r"held +1 ", out) and re.search(r"ready +1 ", out) and re.search(r"60 min +1 ", out)
-    assert not re.search(r"secret|demo|012", out.split("Newest")[1], re.I)
+    for result, n, live in [("held", 2, 2), ("held: only some codes marked", 1, 1), ("ready", 1, 1), ("unclear", 2, 2),
+                            ("cancelled", 2, 1), ("off day", 0, 0), ("60 min", 1, 1)]:
+        assert re.search(rf"^{result} +{n} +{live} ", out, re.M), (result, out)
+    assert "11 HR x1" in out and "1 HOUR 36 x1" in out
+    assert not re.search(r"secret|demo|012|345", out.split("Newest")[1], re.I)
 
 
 # ---------- 号码 ----------

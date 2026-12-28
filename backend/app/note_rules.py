@@ -140,8 +140,8 @@ class NoteRules:
         """→ 当天转人工。"""
         return self._minutes(remarks) is None
 
-    def lab_status(self, remarks: str | None) -> str | None:
-        """held（还有东西没到）/ ready / not held（不用等）；None = 没有技工所的代码。"""
+    def _arrivals(self, remarks: str | None) -> list[bool] | None:
+        """每个要等的代码到了没有；None = 没有技工所的代码。"""
         r = remarks or ""
         codes = list(self._lab.finditer(r))
         if not codes:
@@ -149,13 +149,32 @@ class NoteRules:
         ends = [m.start() for m in codes[1:]] + [len(r)]
         # 每个代码到下一个代码之前，要有自己的「到了」：ISSUE CROWN *C, ISSUE BRIDGE 的牙桥还没到（D91）
         # 紧接在 AFTER 后面的代码不算（D57）；AFTER 在代码后面照常要等
-        arrived = [
+        return [
             self._arrived.search(r[m.end():end]) is not None
             for m, end in zip(codes, ends) if not self._not_needed.search(r[:m.start()])
         ]
+
+    def lab_status(self, remarks: str | None) -> str | None:
+        """held（还有东西没到）/ ready / not held（不用等）；None = 没有技工所的代码。"""
+        arrived = self._arrivals(remarks)
+        if arrived is None:
+            return None
         if not arrived:
             return "not held"
         return "ready" if all(arrived) else "held"
+
+    def only_some_arrived(self, remarks: str | None) -> bool:
+        """有几个代码，只有一部分写了「到了」（D91 的新规则留住的）。"""
+        arrived = self._arrivals(remarks) or []
+        return any(arrived) and not all(arrived)
+
+    def unclear_text(self, remarks: str) -> str:
+        """看不懂的那几个字，只有数字和时长的字（例 11 HR、1 HOUR 36），没有备注其他的内容。"""
+        words = {w for _, ws in self.long_appointments for w in ws} | set(self.unclear_words + self.unclear_after_number)
+        units = "|".join(sorted({re.escape(re.sub(r"[^A-Z]", "", normalize_remarks(w))) for w in words} - {""},
+                                key=len, reverse=True))
+        m = re.search(rf"(?:[0-9][0-9./]{{0,4}}\s*)?(?:{units})S?(?:\s*[0-9]{{1,2}}(?![0-9]))?", remarks.upper()) if units else None
+        return " ".join(m[0].split()) if m else "?"
 
     def lab_work_not_arrived(self, remarks: str | None) -> bool:
         """有要等技工所的代码，但后面没有「到了」的记号（D50、D51）。"""

@@ -13,13 +13,14 @@
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 
 from fastapi import HTTPException
 from sqlalchemy import select
 
 from .api.reminders import get_reminder_source
+from .availability import IGNORED_STATUSES
 from .db.models import Doctor
 from .db.reminders import opted_out_phones
 from .db.rules import load_clinic_rules
@@ -64,15 +65,38 @@ def summary(result: ReminderList, source_label: str) -> list[str]:
 
 
 def note_rules_summary(rows: list[ReminderAppointment]) -> list[str]:
-    """每一种结果有几个、最新的 5 个 ID（在 GPiS 里查得到）。没有名字、号码、Remarks（D44）。"""
+    """每一种结果有几个、最新的 5 个 ID（在 GPiS 里查得到）。没有名字、号码、Remarks（D44）。
+
+    Live = Status 不是 Canceled / Postpone：会占时段的。ID 只列 Live 的。
+    """
     rules = get_note_rules()
-    ids: dict[str, list[int]] = defaultdict(list)
+    every: Counter[str] = Counter()
+    live: dict[str, list[int]] = defaultdict(list)
+    unclear: Counter[str] = Counter()
     for a in rows:
-        for result in rules.describe(a.remarks or "").split(", "):
-            ids[result].append(a.appointment_id)
-    lines = [f"File: {note_rules_file()}", f"Appointments: {len(rows)}", "", f"{'Result':<12}{'Count':>7}   Newest AppointmentIDs"]
-    for result, found in sorted(ids.items(), key=lambda x: (-len(x[1]), x[0])):
-        lines.append(f"{result:<12}{len(found):>7}   {', '.join(map(str, sorted(found)[-5:]))}")
+        remarks = a.remarks or ""
+        results = rules.describe(remarks).split(", ")
+        if rules.only_some_arrived(remarks):
+            results.append("held: only some codes marked")
+        every.update(results)
+        if (a.status or "").strip().lower() in IGNORED_STATUSES:
+            continue
+        for result in results:
+            live[result].append(a.appointment_id)
+        if "unclear" in results:
+            unclear[rules.unclear_text(remarks)] += 1
+    n_live = sum((a.status or "").strip().lower() not in IGNORED_STATUSES for a in rows)
+    lines = [
+        f"File: {note_rules_file()}",
+        f"Appointments: {len(rows)}   Live (Status not Canceled / Postpone): {n_live}",
+        "",
+        f"{'Result':<30}{'All':>7}{'Live':>7}   Newest live AppointmentIDs",
+    ]
+    always = ["held", "held: only some codes marked", "ready", "not held", "unclear", "cancelled", "off day"]
+    for result in always + sorted(every.keys() - set(always), key=lambda r: int(r.split()[0])):
+        found = sorted(live[result])
+        lines.append(f"{result:<30}{every[result]:>7}{len(found):>7}   {', '.join(map(str, found[-5:]))}")
+    lines += ["", "Unclear lengths (live): " + (", ".join(f"{text} x{n}" for text, n in unclear.most_common(20)) or "none")]
     return lines
 
 

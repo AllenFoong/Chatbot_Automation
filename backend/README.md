@@ -1376,7 +1376,10 @@ Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动�
    ```powershell
    python -m app.reminders_cli --note-rules 2026-07-01 2026-09-28
    ```
-   → `held`、`ready`、`unclear`、`60 min` 各拿一两个 ID 在 GPiS 看 Remarks，结果要对。`unclear` 很多的话把数目告诉 AI。
+   *All* = 全部，*Live* = Status 不是 `Canceled` / `Postpone`（会占时段的）。看三样：
+   - `held`、`unclear` 有没有其实是平常 30 分钟的：拿几个 ID 在 GPiS 看 Remarks；最后一行列出看不懂的是哪几种写法。
+   - `held: only some codes marked`：几个代码只有一部分写了 `*C`（D91 的新规则）。
+   - `cancelled` 的 *Live*：Remarks 写取消、Status 没改，还占着时段的；`off day` 的数目。
 3. 真的提醒会留住、会放行：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
    ```powershell
    python -m app.reminders_cli 2026-09-28

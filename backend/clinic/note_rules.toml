@@ -57,6 +57,8 @@ words = [
 minutes = 120
 words = ["2 HOUR", "2 HR", "2H"]
 
+# Slots are 30 minutes, always rounded UP: 105 minutes takes 4 slots (2 hours).
+
 # Talks about hours, but is the normal 30 minutes. Not used after a number or "and":
 # "1 AND A HALF HOUR" is unclear, not 30 minutes.
 [normal_length]
