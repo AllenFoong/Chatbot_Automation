@@ -16,7 +16,7 @@
 
 A 是 GPiS 的主机：A 出问题，两台都用不了 GPiS。以前定了 A 上什么都不装（规则 1、W52），所以**先得到诊所同意**，要说清楚：
 
-> A 会多装 4 样东西（Python、ODBC Driver 18、PostgreSQL、本系统），对 GPiS 只读。A 要一直开着、登入 Windows。安装在下班后做，可能要重开 A 一次。不满意可以全部移除。
+> A 会多装 3 样东西（Python、PostgreSQL、本系统），对 GPiS 只读。A 要一直开着、登入 Windows。安装在下班后做，可能要重开 A 一次。不满意可以全部移除。
 
 在 A 开 Windows PowerShell，整段贴上（只显示，不改东西）。GPiS 照平常开着：
 
@@ -26,7 +26,7 @@ $os = Get-CimInstance Win32_OperatingSystem
 "Memory  : total {0:N1} GB, free {1:N1} GB" -f ($os.TotalVisibleMemorySize/1MB), ($os.FreePhysicalMemory/1MB)
 "Disk C  : free {0:N0} GB" -f ((Get-PSDrive C).Free/1GB)
 "Ports   : $((Get-NetTCPConnection -State Listen -LocalPort 8000,5432 -ErrorAction SilentlyContinue).LocalPort -join ',')"
-"ODBC 18 : $([bool](Get-OdbcDriver | Where-Object Name -eq 'ODBC Driver 18 for SQL Server'))"
+"Native  : $([bool](Get-OdbcDriver -Name 'SQL Server Native Client 11.0' -Platform '64-bit' -ErrorAction SilentlyContinue))"
 "Postgres: $(Test-Path 'C:\Program Files\PostgreSQL')"
 "Python  : $(Test-Path "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe")"
 Get-NetIPConfiguration | Where-Object IPv4DefaultGateway | ForEach-Object { "IP      : $($_.IPv4Address.IPAddress)" }
@@ -39,7 +39,7 @@ Get-NetIPConfiguration | Where-Object IPv4DefaultGateway | ForEach-Object { "IP 
 | Disk C | free 10 GB 以上 | 少于这个 |
 | Ports | 空的 | 有 `8000` 或 `5432` |
 
-`ODBC 18`、`Postgres`、`Python` 本来是 `True` 的记下来：那是别的程序在用的，以后移除时不要删。`Postgres` 是 `True` 的话先停下来问。
+`Native` 要是 `True`：A 的 SQL Server 2012 本来就带着 *SQL Server Native Client 11.0*，用它读 GPiS，**不用装 ODBC Driver 18**（它的安装程序会要求重开电脑）。`Postgres`、`Python` 本来是 `True` 的记下来：那是别的程序在用的，以后移除时不要删。`Postgres` 是 `True` 的话先停下来问。
 
 同时记下 B 的 IP（在 B 跑最后一行）。A、B 的 IP 要固定：请管网络的人在 router 保留（*DHCP reservation*）。IP 不写进仓库、不截图。
 
@@ -60,7 +60,7 @@ $psql = (Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\psql.exe")[0].FullName
 
 先确认 GPiS 有最近的备份。下载、看数位签章、安装的选项都和 B 一样：[`deploy-pc-b.md`](deploy-pc-b.md) 第 3 节第 1–4 步（数据库、帐号也叫 `chatbot`，A 用自己的密码）。A 不同的地方：
 
-- Python **不勾** *Add python.exe to PATH*。已经有 `ODBC Driver 18` 就不用再装。
+- Python **不勾** *Add python.exe to PATH*。`deploy-pc-b.md` 第 3 节第 2 步的 ODBC Driver 18 跳过。
 - 安装程序说要重开电脑：先关好 GPiS 再重开，然后**先确认 A、B 的 GPiS 都能用**，再继续。
 - 不动 SQL Server、GPiS 的任何设定，也**不要**再跑 `create_readonly_login.sql`：`chatbot_reader` 已经有了。
 
@@ -111,7 +111,7 @@ notepad .env
 记事本问要不要建新档，按是。内容（`<…>` 换成自己的；`chatbot_reader` 的密码、诊所名字和 B 的 `.env` 一样）：
 
 ```ini
-GPIS_CONNECTION_STRING=DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost\SQLEXPRESS;DATABASE=GPiS;UID=chatbot_reader;PWD=<密码>;TrustServerCertificate=yes;ApplicationIntent=ReadOnly
+GPIS_CONNECTION_STRING=DRIVER={SQL Server Native Client 11.0};SERVER=localhost\SQLEXPRESS;DATABASE=GPiS;UID=chatbot_reader;PWD=<密码>;TrustServerCertificate=yes;ApplicationIntent=ReadOnly
 GPIS_EXPECTED_DATABASE=GPiS
 DATABASE_URL=postgresql+psycopg://chatbot:<A 的 chatbot 密码>@localhost:5432/chatbot
 AI_REPLIES_ENABLED=false
@@ -227,7 +227,7 @@ B 用回 `http://localhost:8000`。在 A 新加的 NO WA 要在 B 再按一次�
    cd C:\
    Remove-Item C:\Chatbot_Automation, "$env:LOCALAPPDATA\Chatbot", "$env:APPDATA\postgresql" -Recurse -Force
    ```
-3. *设定 → 应用*：移除 PostgreSQL 18、Python 3.11.9、ODBC Driver 18。第 0 步本来就有的**不要删**。
+3. *设定 → 应用*：移除 PostgreSQL 18、Python 3.11.9。第 0 步本来就有的**不要删**。
 4. 删掉 `C:\Program Files\PostgreSQL`（里面的 `data` 有病人资料，移除程序不会自己删）。
 5. **不要**删 SQL Server 的任何东西。`chatbot_reader` 也留着，B 退回时要用。
 6. 确认 A、B 的 GPiS 都能用。
@@ -240,3 +240,14 @@ B 用回 `http://localhost:8000`。在 A 新加的 NO WA 要在 B 再按一次�
 | A 的 IP | `.env` 改 `LAN_ADDRESS`，`python -m app.make_cert --replace`，重开本系统，A、B 重跑 `trust-pc-a.ps1` |
 | B 突然打不开 | A 开着吗、登入了吗？看 A 的 `%LOCALAPPDATA%\Chatbot\logs\start.log` 和最新的 `uvicorn-*.log` |
 | 证书 5 年后到期（2032 年初） | 和 A 的 IP 改了一样做 |
+
+## 10. 安装记录
+
+### 第一晚（2027-01-02 凌晨，远程连 A，诊所已经同意）
+
+- A：Windows 11 Pro for Workstations 64 位、内存 190.7 GB（空 159.1）、`C:` 空 21 GB，port 8000、5432 空着。
+- GPiS 的备份：诊所用 SQLBackupAndFTP 存到另一个硬盘，看来只有员工按 *Run Now* 才有（5 PM 的排程没看到结果）。装之前补了一个，大约 83 MB，和之前的一样大。
+- ODBC Driver 18 没有装：重开电脑的话远程会断。改用 A 本来就有的 *SQL Server Native Client 11.0*，`--check-gpis` 两个 `[OK]`。
+- `alembic` 一开始失败：`.env` 里 `chatbot` 的密码和 PostgreSQL 的不一样，之后改好了。`chatbot_reader` 的密码也错过一次：它有 Windows 的密码规则，错太多次可能会锁住，B 也会读不到，不要一直重试。
+- 2027 年的假期导入了，*Appointments* 读的是 *GPiS*，A 的 GPiS 照常能用。
+- 先不写 `LAN_CLIENTS`，只有 A 自己打得开。B 还没换过去；*Appointments* 的数目还没和 GPiS 对。
