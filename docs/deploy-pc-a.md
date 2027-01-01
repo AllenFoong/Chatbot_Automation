@@ -12,6 +12,8 @@
 
 **先做完 B 的 v2 更新**（[`pc-b-appointments-update.md`](pc-b-appointments-update.md)），名单、数目和 GPiS 对得上，才做这一份。
 
+> A 装好之后（第 4 步），第 1、5、6、7 步里 B 连到 A 的部分可以用换机程序 [`deploy/switch/`](../deploy/switch/)（D95）：连点 4 个档案，不用贴指令。
+
 ## 0. 可以做吗（只看，不改任何东西）
 
 A 是 GPiS 的主机：A 出问题，两台都用不了 GPiS。以前定了 A 上什么都不装（规则 1、W52），所以**先得到诊所同意**，要说清楚：

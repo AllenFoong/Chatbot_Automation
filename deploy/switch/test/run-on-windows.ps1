@@ -45,10 +45,12 @@ $who = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -Logon
 Register-ScheduledTask -TaskName Chatbot_Automation -Action $action -Principal $who | Out-Null
 
 Write-Host "`n===== 1. B read (through the .cmd) ====="
-Check (-not (Get-Command wt.exe -ErrorAction SilentlyContinue)) "no Windows Terminal here, the .cmd runs in this window"
+$path = $env:Path       # 有 Windows Terminal 的话 .cmd 会开新视窗，看不到结果：这里先藏起来
+$env:Path = ($path -split ";" | Where-Object { $_ -and -not (Test-Path (Join-Path $_ "wt.exe") -ErrorAction SilentlyContinue) -and $_ -notlike "*WindowsApps*" }) -join ";"
 $out = (cmd.exe /c "`"$switch\1_PC-B_Read.cmd`"") -join "`n"
+$readExit = $LASTEXITCODE; $env:Path = $path
 Write-Host $out
-Check ($LASTEXITCODE -eq 0 -and $out.Contains($ip) -and $out.Contains("测试诊所") -and $out.Contains("Test Clinic")) "step 1 shows the IP and the names"
+Check ($readExit -eq 0 -and $out.Contains($ip) -and $out.Contains("测试诊所") -and $out.Contains("Test Clinic")) "step 1 shows the IP and the names"
 Check (-not ($out -match "60123456789")) "no phone numbers on the screen"
 Run "b-read.ps1" @("-Root", $A) 1 | Out-Null
 

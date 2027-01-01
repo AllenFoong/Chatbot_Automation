@@ -147,6 +147,7 @@
 - [x] 预约总览页面 *Appointments*（D86，开发者 2026-12-24 要的）：像 GPiS 那样的表格，只用来看；GPiS 的预约 + 本系统待确认的请求；日期、状态、医生、搜寻、排序；`GET /api/appointments` 用提醒同一条只读 SELECT，没有改表、不用改主机 A 的帐号；云端 `pytest` 585 个、Vitest 78 个，headless Chromium 用假资料点过；要在开发电脑照 `frontend/README.md`「预约总览（D86）」测 8 项
 - [x] 预约总览的新外观 + Admin Platform 换成天蓝色（D88，2026-12-26，开发者看预览选的）：玻璃卡片、波浪图、React Bits 的 Scanner 背景（动大约 10 秒就停）；没有新套件、没有改后端；云端 Vitest 82 个，headless Chromium 用假资料点过
 - [x] 电脑 A 当主机、B 用浏览器打开（D94，2027-01-01）的程序、安装包、步骤：`app/serve.py`、`make_cert.py`、`no_wa.py`、`deploy/open-for-pc-b.ps1`、`trust-pc-a.ps1`；没有改表；云端 `pytest` 623 个，Chromium 经 https 登录过；2027-01-02 诊所同意，A 装好了（只有 A 自己打得开，记录在 `docs/deploy-pc-a.md` 第 10 节），**B 还没换过去**
+- [x] 换机程序 `deploy/switch/`（D95，2027-01-02）：连点 4 个档案把 B 换到 A，设定、NO WA、发过的提醒自动抄；没有改表；GitHub 的 Windows 上用假资料从头跑过；**还没在诊所用过**
 
 ## 下一步
 
