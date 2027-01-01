@@ -17,7 +17,7 @@ Invoke-Step {
     if (-not $cert) { throw "连不到 $Address。第 2 步做完了吗？在 A 打的 B 的 IP 对吗？" }
     for ($i = 0; ; $i++) {
         $typed = if ($Code) { $Code } else { Read-Host "A 画面上的配对码 (pair code)" }
-        if (($typed -replace '[^0-9A-Fa-f]', '').ToUpper() -eq $cert.Thumbprint.Substring(0, 12)) { break }
+        if (("$typed" -replace '[^0-9A-Fa-f]', '').ToUpper() -eq $cert.Thumbprint.Substring(0, 12)) { break }
         if ($Code -or $i -ge 2) { throw "配对码不一样：对方可能不是 A，没有连。" }
         Bad "不一样，再打一次"
     }

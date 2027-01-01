@@ -9,15 +9,15 @@ function Bad($text) { Write-Host "  [!!] $text" -ForegroundColor Yellow }
 
 # 每个程序都包在这里：出错时用一句话说，视窗不会自己关掉
 function Invoke-Step([scriptblock]$body) {
-    $code = 0
+    $stepExit = 0       # 不能叫 $code：会盖掉各个程序自己的参数（名字不分大小写）
     try { & $body } catch {
         Write-Host ""
         Write-Host "停下来了 (STOPPED)：$($_.Exception.Message)" -ForegroundColor Red
         Write-Host "拍下这个画面给 Claude（上面没有病人资料）。"
-        $code = 1
+        $stepExit = 1
     }
     if (-not $env:SWITCH_NO_PAUSE) { Write-Host ""; Read-Host "按 Enter 关掉 (press Enter to close)" | Out-Null }
-    exit $code
+    exit $stepExit
 }
 
 function Get-EnvLines([string]$root) {

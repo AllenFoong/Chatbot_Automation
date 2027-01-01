@@ -84,8 +84,10 @@ Check (@(Select-String "$A\backend\.env" -Pattern "^LAN_CLIENTS=").Count -eq 1) 
 
 Write-Host "`n===== 3. B connect ====="
 $connect = @("-Address", $ip, "-TrustStore", "LocalMachine")
-Run "b-connect.ps1" ($connect + @("-Code", "0000-0000-0000")) 1 | Out-Null
+$out = Run "b-connect.ps1" ($connect + @("-Code", "0000-0000-0000")) 1
+Check ($out.Contains("配对码不一样")) "wrong pair code is refused"
 $out = Run "b-connect.ps1" ($connect + @("-Code", $code)) 1 "admin`r`nwrong`r`nadmin`r`nwrong`r`nadmin`r`nwrong`r`n"
+Check ($out.Contains("没有登入 A")) "wrong password is refused"
 Run "a-open.ps1" ($open + @("-ClientIP", $pcB)) | Out-Null        # 重开：登录次数重新算
 $out = Run "b-connect.ps1" ($connect + @("-Code", $code.ToLower())) 0 "admin`r`nFake-pass-123`r`n"
 Check (-not ($out -match "60123456789|60198765432|Demo Patient")) "no phone numbers or names on the screen"
@@ -95,8 +97,10 @@ Check $ok "everything from B is on A"
 Write-Host "`n===== 4. B stop ====="
 # A、B 是同一台，A 占着 port 8000：这里只能走到「旧系统还在跑」，捷径要在诊所看
 $out = Run "b-stop.ps1" @("-Address", $ip, "-Yes") 1
+Check ($out.Contains("B 打得开 A 的系统")) "B trusts the certificate"
 Check (-not (Get-ScheduledTask -TaskName Chatbot_Automation -ErrorAction SilentlyContinue)) "autostart is removed"
 & "$A\deploy\stop-chatbot.ps1"
 # 没有旧系统、也没有 A：不能停
 $out = Run "b-stop.ps1" @("-Address", $ip, "-Yes") 1
+Check ($out.Contains("旧系统没有停")) "A is off: the old system is not stopped"
 Write-Host "`nALL PASSED" -ForegroundColor Green
