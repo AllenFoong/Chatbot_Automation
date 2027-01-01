@@ -157,7 +157,7 @@
 7. 假期：B 已经导入 2026、2027 年（2026-10-13）。2028 年的在 2027 年底前导入、核对回教节日的日期（D61）；诊所临时休息的日子 `admin` 自己加。
 8. A8（还没录入 GPiS 的请求要算占用）是 Phase 6 的第一步（6a），建议的做法在 `docs/architecture.md` 11.6。
 
-Remarks 的写法（`OFF DAY`、`1 HOUR`、`ISSUE D`、`*C`）在 `backend/clinic/note_rules.toml`（模板，D89–D92），不要写进程序；每台 Windows 电脑用自己的 `C:\ProgramData\Chatbot\note_rules.toml`，改了模板不会自动改到那一份。改完跑 `python -m app.note_rules`。
+Remarks 的写法（`OFF DAY`、`1 HOUR`、`ISSUE D`、`*C`）在 `backend/clinic/note_rules.toml`（模板，D89–D93），不要写进程序；每台 Windows 电脑用自己的 `C:\ProgramData\Chatbot\note_rules.toml`，改了模板不会自动改到那一份。改完跑 `python -m app.note_rules`。
 改空档规则时，`sql/check_available_slots.sql` 和 `backend/app/availability.py` 要一起改，再用上面的测试日期对照一次；提醒名单沿用同一套判断（D41），也要再看一次。
 改表结构时：改 `backend/app/db/models.py` → 加 Alembic migration → `pytest`（步骤见 `backend/README.md`「改表结构的步骤」）。
 改 API 的回传栏位时：`frontend/src/types.ts` 也要一起改，再 `npm run build`（TypeScript 会指出画面上用到旧栏位的地方）。

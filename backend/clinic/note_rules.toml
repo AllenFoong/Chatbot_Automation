@@ -44,7 +44,7 @@ words = ["CANCEL", "CANCELLED", "CANCELED", "CNL", "NO SHOW"]
 #    and 45 count; another number ("1 HOUR 36") can be a tooth, so it is unclear.
 [[long_appointment]]
 minutes = 60
-words = ["1 HOUR", "1 HR", "1H"]
+words = ["1 HOUR", "1 HR", "1H", "1 JAM"]   # JAM = hour in Malay
 
 [[long_appointment]]
 minutes = 90
@@ -55,7 +55,7 @@ words = [
 
 [[long_appointment]]
 minutes = 120
-words = ["2 HOUR", "2 HR", "2H"]
+words = ["2 HOUR", "2 HR", "2H", "2 JAM"]
 
 # Slots are 30 minutes, always rounded UP: 105 minutes takes 4 slots (2 hours).
 
@@ -79,12 +79,18 @@ codes = [
     "ISSUE CROWN", "ISSUE C",
     "ISSUE BRIDGE", "ISSUE B",
     "ISSUE DENTURE", "ISSUE D",
-    "ISSUE IMPLANT",
+    "ISSUE IMPLANT", "ISSUE IMP", "ISSUE I",
+    "ISSUE VENEER", "ISSUE V",
+    "ISSUE EXPANDER", "ISSUE TWINBLOCK",
+    "ISSUE MOUTHGUARD", "ISSUE M",
+    "ISSUE NIGHTGUARD", "ISSUE NG",
+    "ISSUE AA", "ISSUE REPAIR",
+    "ISSUE ROWN", "VENNER",             # typing mistakes: CROWN, VENEER
     "MMR",
     "TRY-IN",                           # also finds "TRY IN" and "TRYIN"
     "VENEER", "VENEERS",
 ]
-arrived_marks = ["*C"]                  # must end in a letter; *c is the same
+arrived_marks = ["*C"]                  # must end in a letter; *c and * C are the same
 
 # Only when the word stands directly BEFORE the code:
 #   "C/UP AFTER ISSUE DENTURE"      a check-up, nothing to wait for
@@ -104,6 +110,7 @@ not_needed_after = ["AFTER"]
 "RCT 36 1 HOUR" = "60 min"
 "SCALING (1H)" = "60 min"
 "1H" = "60 min"
+"1 JAM" = "60 min"
 "1.5H" = "90 min"
 "1 HOUR 30" = "90 min"
 "1 HOUR 45" = "105 min"
@@ -125,7 +132,13 @@ not_needed_after = ["AFTER"]
 "ISSUE CROWN 36" = "held"
 "ISSUE CROWN 36 *C" = "ready"
 "ISSUE CROWN 36 *c" = "ready"
+"ISSUE CROWN 36 * C" = "ready"
 "ISSUE D(P)" = "held"
+"ISSUE I 36" = "held"
+"ISSUE I 36 *C" = "ready"
+"ISSUE EXPANDER" = "held"
+"ISSUE EXPANDER *C" = "ready"
+"ISSUE PROTEMP" = "30 min"
 "ISSUE CROWN *C, ISSUE BRIDGE" = "held"
 "ISSUE CROWN, ISSUE BRIDGE *C" = "held"
 "ISSUE CROWN *C, ISSUE BRIDGE *C" = "ready"

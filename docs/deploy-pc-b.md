@@ -138,7 +138,7 @@ REMINDER_SOURCE=demo
 "ISSUE CROWN 36 *C"           -> ready
 "C/UP AFTER ISSUE DENTURE"    -> not held
 ...
-[OK] All 35 examples are as expected.
+[OK] All 42 examples are as expected.
 ```
 
 看到 `[!!]` 就是写法和期望的结果不一样：改好才启动。

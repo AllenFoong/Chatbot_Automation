@@ -1371,7 +1371,7 @@ Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动�
    ```powershell
    python -m app.note_rules
    ```
-   → 第一行是 `File: C:\ProgramData\Chatbot\note_rules.toml`，最后一行 `[OK] All 35 examples are as expected.`
+   → 第一行是 `File: C:\ProgramData\Chatbot\note_rules.toml`，最后一行 `[OK] All 42 examples are as expected.`
 2. `GPiS_Dev` 的备注读成什么（只有数目和 AppointmentID，没有名字、号码、Remarks，可以贴给 AI）：
    ```powershell
    python -m app.reminders_cli --note-rules 2026-07-01 2026-09-28

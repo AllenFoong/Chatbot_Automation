@@ -82,8 +82,9 @@ def _codes(words: tuple[str, ...]) -> re.Pattern[str]:
 
 
 def _mark(mark: str) -> str:
-    # 后面不能接字母（*CROWN），也不能接 /（*C/UP 是疗程）
-    return (r"(?<![A-Z])" if mark[0].isalpha() else "") + re.escape(mark) + r"(?![A-Z/])"
+    # 后面不能接字母（*CROWN），也不能接 /（*C/UP 是疗程）；符号和字母中间可以有空格（* C，D93）
+    text = re.sub(r"(?<=[^A-Z\s])\s*(?=[A-Z])", " ", mark, flags=re.I)
+    return (r"(?<![A-Z])" if mark[0].isalpha() else "") + r"\s*".join(map(re.escape, text.split())) + r"(?![A-Z/])"
 
 
 @dataclass(frozen=True)
