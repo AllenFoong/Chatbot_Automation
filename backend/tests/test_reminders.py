@@ -193,6 +193,8 @@ def test_note_spellings_finds_unknown_words_without_names():
     # 规则认得的、平常的、Status 已经取消的都不列
     assert not found("1 HOUR", "ISSUE CROWN *C", "CANCELLED", "OFF DAY", "C/UP (P) 36", "RCT (C) 36,SC 36 (P)", "REMIND PT STO", "3 HOUR", "20MIN!!!", "1/2 HOUR")
     assert not found("90 MINS", status="Canceled")
+    with_mark = spellings_report(get_note_rules(), [appt(remarks="ISSUE EXPANDER *C")])[-1]
+    assert with_mark.split()[:5] == ["lab", "ISSUE", "EXPANDER", "1", "1"]
     shown = "\n".join(spellings_report(get_note_rules(), [appt(remarks="ISSUE SECRETNAME")], show=True))
     assert "ISSUE SECRETNAME" in shown and "do not paste" in shown
 

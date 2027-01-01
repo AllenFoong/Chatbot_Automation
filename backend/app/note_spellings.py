@@ -18,11 +18,15 @@ from .reminders import ReminderAppointment
 
 _WORD = r"(?![A-Z])"
 _TIME = re.compile(rf"(?<![0-9])([0-9]{{1,3}}(?:[.,/][0-9]{{1,2}})?)\s*(H[A-Z]{{0,6}}|MIN[A-Z]{{0,4}}|JAM|SLOTS?|小时|分钟){_WORD}")
-_TIME_WORDS = {"H", "HR", "HRS", "HOUR", "HOURS", "MIN", "MINS", "MINUTE", "MINUTES", "MINIT", "JAM", "SLOT", "SLOTS", "小时", "分钟"}
+_TIME_WORDS = {"H", "HR", "HRS", "HOUR", "HOURS", "MIN", "MINS", "MINUTE", "MINUTES", "MINIT", "JAM", "HARI", "SLOT", "SLOTS", "小时", "分钟"}
 _TIME_ALONE = re.compile(r"(?<![A-Z])(LONG|DOUBLE|TWO SLOTS?)(?![A-Z])|(小时)")
 _LAB = re.compile(rf"(?<![A-Z])(ISSUED?|ISUE|ISSU|FIT|INSERT|CEMENT|DELIVER|DELIVERY|ONLAY|INLAY|TRYING)\s*([A-Z]*){_WORD}")
 _LAB_WORDS = {"CR", "CRN", "CROWNS", "BR", "BRIDGES", "DEN", "DENT", "DENTURES", "IMP", "IMPLANTS", "RETAINER", "RETAINERS",
-              "ALIGNER", "ALIGNERS", "GUARD", "NIGHTGUARD", "NG", "SPLINT", "ONLAY", "INLAY", "PFM", "F", "P", "G", "R"}
+              "ALIGNER", "ALIGNERS", "GUARD", "NIGHTGUARD", "NG", "SPLINT", "ONLAY", "INLAY", "PFM", "F", "P", "G", "R",
+              "I", "M", "V", "AA", "EXPANDER", "MOUTHGUARD", "PROTEMP", "PROTEMPT", "REPAIR", "ROWN", "TWINBLOCK", "VENNER",
+              "INVISALIGN", "ESSIX"}
+_MARK_WORDS = {"LAB", "LATE", "WAIT", "WAITING", "WITH", "NEED", "NOT", "NO", "NEW", "DONE", "DR", "ORDER", "OK"}
+_ARRIVED = re.compile(r"\*\s*C(?![A-Z])")
 _MARK = re.compile(r"\*\s*([A-Z]*)|(?<![A-Z(])C\s*\*")
 _CANCEL = re.compile(rf"(?<![A-Z])(CANC[A-Z]*|CXL|CNCL|POSTPONED?|RESCH[A-Z]*|NO\s*-\s*SHOW|DNA|FTA|NOT COMING){_WORD}")
 _CANCEL_WORDS = {"CANCEL", "CANCELED", "CANCELLED", "CANCL", "CANCLE", "CANCLED", "RESCHEDULE", "RESCHEDULED"}
@@ -51,7 +55,7 @@ def unknown_spellings(rules: NoteRules, remarks: str | None, show: bool = False)
             yield "lab", f"{m[1]} {_mask(m[2], _LAB_WORDS, show)}".strip()
     if status == "held":
         for m in _MARK.finditer(r):
-            mark = m[0] if m[1] is None or len(m[1]) <= 1 else "*" + _mask(m[1], set(), show)
+            mark = m[0] if m[1] is None or len(m[1]) <= 1 else "*" + _mask(m[1], _MARK_WORDS, show)
             yield "mark", " ".join(mark.split())
     if not rules.says_cancelled(r):
         for m in _CANCEL.finditer(r):
@@ -63,17 +67,20 @@ def unknown_spellings(rules: NoteRules, remarks: str | None, show: bool = False)
 
 def spellings_report(rules: NoteRules, rows: list[ReminderAppointment], show: bool = False) -> list[str]:
     found: dict[tuple[str, str], dict[int, str]] = defaultdict(dict)
+    arrived: set[int] = set()
     for a in rows:
         if (a.status or "").strip().lower() in IGNORED_STATUSES:
             continue
+        if _ARRIVED.search((a.remarks or "").upper()):
+            arrived.add(a.appointment_id)
         for key in unknown_spellings(rules, a.remarks, show):
             found[key][a.appointment_id] = f"{a.appointment_id} ({a.appointment_date})"
     lines = ["FULL WORDS: for your own screen only. A word can be a patient's name, so do not paste this.", ""] if show else []
     lines += ["Written in Remarks, but no rule uses it. Look up the ID in GPiS when it may matter:", ""]
     if not found:
         return lines + ["none"]
-    lines.append(f"{'Kind':<9}{'Spelling':<22}{'Count':>6}   Newest AppointmentIDs")
+    lines.append(f"{'Kind':<9}{'Spelling':<22}{'Count':>6}{'With *C':>9}   Newest AppointmentIDs")
     for (kind, text), ids in sorted(found.items(), key=lambda x: (x[0][0], -len(x[1]), x[0][1])):
         newest = [ids[i] for i in sorted(ids)[-3:]]
-        lines.append(f"{kind:<9}{text:<22}{len(ids):>6}   {', '.join(newest)}")
+        lines.append(f"{kind:<9}{text:<22}{len(ids):>6}{len(arrived & ids.keys()):>9}   {', '.join(newest)}")
     return lines
