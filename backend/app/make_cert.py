@@ -1,4 +1,4 @@
-"""做这台电脑（A）的 https 证书（D93）：python -m app.make_cert
+"""做这台电脑（A）的 https 证书（D94）：python -m app.make_cert
 
 - 先在 .env 写 LAN_ADDRESS=<A 的 IP>。证书只对这个 IP 有效；A 的 IP 改了要重做（--replace）。
 - cert.pem、chatbot-a.cer：公开的，B 要装 chatbot-a.cer 才不会显示「不安全」。

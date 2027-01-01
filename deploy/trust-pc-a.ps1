@@ -1,4 +1,4 @@
-﻿# 电脑 B：信任电脑 A 的 https 证书，打开 https://<A 的 IP>:8000 才不会显示「不安全」（docs/deploy-pc-a.md 第 6 步，D93）。
+﻿# 电脑 B：信任电脑 A 的 https 证书，打开 https://<A 的 IP>:8000 才不会显示「不安全」（docs/deploy-pc-a.md 第 6 步，D94）。
 #
 # 用法（员工平常登入的 Windows 帐号，普通的 PowerShell）：
 #     .\trust-pc-a.ps1 -Address 192.168.1.20            看 Thumbprint，和 A 画面上的一样才按 y

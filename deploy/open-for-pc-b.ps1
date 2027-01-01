@@ -1,4 +1,4 @@
-﻿# 电脑 A：Windows 防火墙只让电脑 B 连到本系统（port 8000）。docs/deploy-pc-a.md 第 5 步，D93。
+﻿# 电脑 A：Windows 防火墙只让电脑 B 连到本系统（port 8000）。docs/deploy-pc-a.md 第 5 步，D94。
 #
 # 用法（系统管理员的 PowerShell）：
 #     .\deploy\open-for-pc-b.ps1 -ClientIP 192.168.1.21     只让这个 IP 进来（B 的 IP 改了就再跑一次）

@@ -5,7 +5,7 @@
 # 2. 备份成功才清理：删掉预约日期过了 90 天的提醒，只留每天的数目（python -m app.retention，A10、D67）；
 #    清理失败也照样启动
 # 3. 启动 uvicorn（python -m app.serve）：平常只听 127.0.0.1（只有这台电脑自己打得开，D62）；.env 有 LAN_CLIENTS 时
-#    用 https 开放给写出来的电脑（D93）。不印每个网址。
+#    用 https 开放给写出来的电脑（D94）。不印每个网址。
 #    停了就等 1 分钟再开，最多重开 3 次（自己重开：程序停了，工作排程器的「失败时重新启动」不一定会重开）
 #
 # 停下本系统：stop-chatbot.ps1（只 Stop-ScheduledTask 的话，uvicorn 可能还在跑）。

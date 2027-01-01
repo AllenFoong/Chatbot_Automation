@@ -1,4 +1,4 @@
-"""电脑 A 当主机、电脑 B 用浏览器打开（D93）：app/serve.py、make_cert.py、no_wa.py。"""
+"""电脑 A 当主机、电脑 B 用浏览器打开（D94）：app/serve.py、make_cert.py、no_wa.py。"""
 
 import ssl
 from datetime import datetime, timezone

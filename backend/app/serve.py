@@ -1,7 +1,7 @@
 """启动 Admin Platform（deploy/start-chatbot.ps1 用这个：python -m app.serve）。
 
 - .env 没有 LAN_CLIENTS：和以前一样，http://127.0.0.1:8000，只有这台电脑自己打得开（D62）。
-- .env 有 LAN_CLIENTS（电脑 A 当主机，D93）：诊所网络里写出来的电脑也打得开，网址是 https://<LAN_ADDRESS>:8000。
+- .env 有 LAN_CLIENTS（电脑 A 当主机，D94）：诊所网络里写出来的电脑也打得开，网址是 https://<LAN_ADDRESS>:8000。
   网页里有病人的名字、号码，所以这时一定是：https、登录 cookie 只走 https、密码错太多次要等、
   只有名单里的 IP 进得来（防火墙之外再挡一次）、/docs 和 /availability（不用登录的）只有这台电脑自己打得开。
   证书先用 python -m app.make_cert 做。缺了什么就不启动，不会退回没有加密的连线。
