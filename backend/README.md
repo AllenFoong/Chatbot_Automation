@@ -1384,7 +1384,7 @@ Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动�
    ```powershell
    python -m app.reminders_cli --note-spellings 2025-09-29 2026-09-28
    ```
-   只印固定的字和数字，其他的字只留第一个字母（`1 H***`），名字不会印出来，可以贴给 AI。要看原文用 ID 在 GPiS 查。
+   只印固定的字和数字，其他的字只留第一个字母（`1 H***`），名字不会印出来，可以贴给 AI。最后加 `--show-words` 会印出完整的字：只在自己的萤幕看，不要贴给 AI。
 3. 真的提醒会留住、会放行（以前的日期也可以）：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
    ```powershell
    python -m app.reminders_cli 2026-09-28

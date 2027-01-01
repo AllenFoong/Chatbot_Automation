@@ -3,7 +3,7 @@
 没有一条规则认得的备注，结果是 30 min，和真的 30 分钟分不出来。这里把可疑的列出来给人看。
 
 Remarks 也可能有病人的名字（docs/gpis-database.md B5）：只印下面固定的字、数字，其他的字只留第一个字母，
-例 1 H***；要看原文，用 AppointmentID 在 GPiS 里查（D44）。
+例 1 H***（D44）。--show-words 印出完整的字：只给自己在诊所的电脑上看，结果不可以贴给 AI。
 """
 
 from __future__ import annotations
@@ -29,44 +29,47 @@ _CANCEL_WORDS = {"CANCEL", "CANCELED", "CANCELLED", "CANCL", "CANCLE", "CANCLED"
 _OFF = re.compile(rf"(?<![A-Z])(OFF|LEAVE|ON LEAVE|HALF DAY|MC|CUTI|HOLIDAY|CLOSED?|MEETING){_WORD}")
 
 
-def _mask(word: str, known: set[str]) -> str:
-    return word if not word or word in known else word[0] + "***"
+def _mask(word: str, known: set[str], show: bool) -> str:
+    return word if show or not word or word in known else word[0] + "***"
 
 
-def unknown_spellings(rules: NoteRules, remarks: str | None) -> Iterator[tuple[str, str]]:
+def unknown_spellings(rules: NoteRules, remarks: str | None, show: bool = False) -> Iterator[tuple[str, str]]:
     """(哪一种, 印出来的写法)。已经被规则认出来的不列。"""
     r = (remarks or "").upper()
     if rules.duration_slots(r) == 1 and not rules.length_is_unclear(r):
         for m in _TIME.finditer(r):
+            if "/" in m[1] and rules.duration_slots(f"{m[1]} {m[2]}") == 1:
+                continue  # 1/2 HOUR 是认得的半小时
             if m[2].startswith("MIN") and float(re.sub("[,/]", ".", m[1])) <= 30:
                 continue  # 20MIN、30MIN 本来就是一格（W24）
-            yield "length", f"{m[1]} {_mask(m[2], _TIME_WORDS)}"
+            yield "length", f"{m[1]} {_mask(m[2], _TIME_WORDS, show)}"
         for m in _TIME_ALONE.finditer(r):
             yield "length", m[0]
     status = rules.lab_status(r)
     if status is None:
         for m in _LAB.finditer(r):
-            yield "lab", f"{m[1]} {_mask(m[2], _LAB_WORDS)}".strip()
+            yield "lab", f"{m[1]} {_mask(m[2], _LAB_WORDS, show)}".strip()
     if status == "held":
         for m in _MARK.finditer(r):
-            mark = m[0] if m[1] is None or len(m[1]) <= 1 else "*" + _mask(m[1], set())
+            mark = m[0] if m[1] is None or len(m[1]) <= 1 else "*" + _mask(m[1], set(), show)
             yield "mark", " ".join(mark.split())
     if not rules.says_cancelled(r):
         for m in _CANCEL.finditer(r):
-            yield "cancel", m[1] if not m[1].startswith(("CANC", "RESC")) or m[1] in _CANCEL_WORDS else m[1][:4] + "***"
+            yield "cancel", m[1] if show or not m[1].startswith(("CANC", "RESC")) or m[1] in _CANCEL_WORDS else m[1][:4] + "***"
     if not rules.is_off_day(r):
         for m in _OFF.finditer(r):
             yield "off day", m[1]
 
 
-def spellings_report(rules: NoteRules, rows: list[ReminderAppointment]) -> list[str]:
+def spellings_report(rules: NoteRules, rows: list[ReminderAppointment], show: bool = False) -> list[str]:
     found: dict[tuple[str, str], dict[int, str]] = defaultdict(dict)
     for a in rows:
         if (a.status or "").strip().lower() in IGNORED_STATUSES:
             continue
-        for key in unknown_spellings(rules, a.remarks):
+        for key in unknown_spellings(rules, a.remarks, show):
             found[key][a.appointment_id] = f"{a.appointment_id} ({a.appointment_date})"
-    lines = ["Written in Remarks, but no rule uses it. Look up the ID in GPiS when it may matter:", ""]
+    lines = ["FULL WORDS: for your own screen only. A word can be a patient's name, so do not paste this.", ""] if show else []
+    lines += ["Written in Remarks, but no rule uses it. Look up the ID in GPiS when it may matter:", ""]
     if not found:
         return lines + ["none"]
     lines.append(f"{'Kind':<9}{'Spelling':<22}{'Count':>6}   Newest AppointmentIDs")

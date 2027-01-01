@@ -191,8 +191,10 @@ def test_note_spellings_finds_unknown_words_without_names():
     assert found("CANCL", "RESCHNAME", "POSTPONE", "OFF", "DR ON LEAVE") == {
         ("cancel", "CANCL"), ("cancel", "RESC***"), ("cancel", "POSTPONE"), ("off day", "OFF"), ("off day", "ON LEAVE")}
     # 规则认得的、平常的、Status 已经取消的都不列
-    assert not found("1 HOUR", "ISSUE CROWN *C", "CANCELLED", "OFF DAY", "C/UP (P) 36", "RCT (C) 36,SC 36 (P)", "REMIND PT STO", "3 HOUR", "20MIN!!!")
+    assert not found("1 HOUR", "ISSUE CROWN *C", "CANCELLED", "OFF DAY", "C/UP (P) 36", "RCT (C) 36,SC 36 (P)", "REMIND PT STO", "3 HOUR", "20MIN!!!", "1/2 HOUR")
     assert not found("90 MINS", status="Canceled")
+    shown = "\n".join(spellings_report(get_note_rules(), [appt(remarks="ISSUE SECRETNAME")], show=True))
+    assert "ISSUE SECRETNAME" in shown and "do not paste" in shown
 
 
 # ---------- 号码 ----------

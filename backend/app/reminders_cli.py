@@ -145,12 +145,15 @@ def main(argv: list[str]) -> int:
 def _run(argv: list[str]) -> int:
     if argv == ["--check-gpis"]:
         return check_gpis()
+    show = argv[:1] == ["--note-spellings"] and "--show-words" in argv
+    if show:
+        argv = [a for a in argv if a != "--show-words"]
     if len(argv) == 3 and argv[0] in ("--note-rules", "--note-spellings"):
         first, last = date.fromisoformat(argv[1]), date.fromisoformat(argv[2])
         source = get_reminder_source()
         print(f"Source: {source.label}   Dates: {first} to {last}")
         rows = source.reminder_appointments(first, last)
-        print("\n".join(note_rules_summary(rows) if argv[0] == "--note-rules" else spellings_report(get_note_rules(), rows)))
+        print("\n".join(note_rules_summary(rows) if argv[0] == "--note-rules" else spellings_report(get_note_rules(), rows, show)))
         return 0
     if len(argv) > 1 or (argv and argv[0].startswith("-")):
         print(__doc__)
