@@ -21,3 +21,4 @@ venv/
 
 # 前端（Phase 4b）
 node_modules/
+backend/clinic/note_rules.last-good.toml

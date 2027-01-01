@@ -1361,7 +1361,7 @@ npm run build                 # ✓ built
   没有消息时写在哪里；`npm test` → 66 passed（边打边变、旧的那段话换掉不会出现两次、没有消息、和后端一样的整理）；
   headless Chromium 1366 / 400 宽：预览最后是 `See you!` + 空一行 + 打的两行。
 
-## 备注写法的文件（D89–D91）
+## 备注写法的文件（D89–D92）
 
 Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动从 `clinic/note_rules.toml` 复制）。没有改表。GitHub 每个 PR 会在 Windows 上测：复制到 ProgramData、记事本的 BOM、写错时用上一份、全部 `pytest`。下面是 GitHub 测不到的：真的画面、真的 `GPiS_Dev`。
 
@@ -1380,7 +1380,12 @@ Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动�
    - `held`、`unclear` 有没有其实是平常 30 分钟的：拿几个 ID 在 GPiS 看 Remarks；最后一行列出看不懂的是哪几种写法。
    - `held: only some codes marked`：几个代码只有一部分写了 `*C`（D91 的新规则）。
    - `cancelled` 的 *Live*：Remarks 写取消、Status 没改，还占着时段的；`off day` 的数目。
-3. 真的提醒会留住、会放行：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
+   没有规则认得的备注一律算 `30 min`，写法没见过的会藏在里面。把可疑的写法列出来（一年；D92）：
+   ```powershell
+   python -m app.reminders_cli --note-spellings 2025-09-29 2026-09-28
+   ```
+   只印固定的字和数字，其他的字只留第一个字母（`1 H***`），名字不会印出来，可以贴给 AI。要看原文用 ID 在 GPiS 查。
+3. 真的提醒会留住、会放行（以前的日期也可以）：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
    ```powershell
    python -m app.reminders_cli 2026-09-28
    ```

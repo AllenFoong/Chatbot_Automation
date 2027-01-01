@@ -177,6 +177,24 @@ def test_note_rules_summary_has_no_patient_data():
     assert not re.search(r"secret|demo|012|345", out.split("Newest")[1], re.I)
 
 
+def test_note_spellings_finds_unknown_words_without_names():
+    from app.note_spellings import spellings_report
+
+    def found(*remarks, **kw):
+        out = spellings_report(get_note_rules(), [appt(remarks=r, **kw) for r in remarks])
+        return {(ln[:9].strip(), ln[9:31].strip()) for ln in out[3:]}
+
+    assert found("RCT 90 MINS", "S+P 1 HUOR", "36 HENDERSON", "2 SLOTS", "LONG APPT") == {
+        ("length", "90 MINS"), ("length", "1 H***"), ("length", "2 SLOTS"), ("length", "LONG")}
+    assert found("ISSUE CR 36", "ISSUE SECRETNAME", "FIT CROWN") == {("lab", "ISSUE CR"), ("lab", "ISSUE S***"), ("lab", "FIT C***")}
+    assert found("ISSUE CROWN 36 * C", "ISSUE CROWN 36 C*", "MMR *SECRET") == {("mark", "* C"), ("mark", "C*"), ("mark", "*S***")}
+    assert found("CANCL", "RESCHNAME", "POSTPONE", "OFF", "DR ON LEAVE") == {
+        ("cancel", "CANCL"), ("cancel", "RESC***"), ("cancel", "POSTPONE"), ("off day", "OFF"), ("off day", "ON LEAVE")}
+    # 规则认得的、平常的、Status 已经取消的都不列
+    assert not found("1 HOUR", "ISSUE CROWN *C", "CANCELLED", "OFF DAY", "C/UP (P) 36", "RCT (C) 36,SC 36 (P)", "REMIND PT STO", "3 HOUR", "20MIN!!!")
+    assert not found("90 MINS", status="Canceled")
+
+
 # ---------- 号码 ----------
 
 @pytest.mark.parametrize("phone, kind", [
