@@ -104,3 +104,4 @@ Check (-not (Get-ScheduledTask -TaskName Chatbot_Automation -ErrorAction Silentl
 $out = Run "b-stop.ps1" @("-Address", $ip, "-Yes") 1
 Check ($out.Contains("旧系统没有停")) "A is off: the old system is not stopped"
 Write-Host "`nALL PASSED" -ForegroundColor Green
+exit 0
