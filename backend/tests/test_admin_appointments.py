@@ -77,6 +77,12 @@ def test_rows_look_like_gpis(amy):
     assert r.headers["cache-control"] == "no-store"
 
 
+def test_off_day_records_are_marked(amy):
+    use(FakeSource([row(1, "09:00"), row(2, "10:00", remarks="Dr off  day")]))
+    rows = amy.get("/api/appointments", params=PARAMS).json()["rows"]
+    assert [x["is_off_day"] for x in rows] == [False, True]
+
+
 def test_only_pending_requests_are_added(amy, session):
     use(FakeSource([row(1, "09:30"), row(2, "10:30")]))
     r = request(session, doctor_id="PHANG", notes="Coming with sibling")
@@ -88,7 +94,7 @@ def test_only_pending_requests_are_added(amy, session):
     assert body["rows"][1] == {
         "key": f"request-{r.id}", "kind": "REQUEST", "date": "2026-10-09", "time": "10:00",
         "patient_name": "Demo Kid", "doctor_id": "PHANG", "doctor_name": "PHANG", "status": "PENDING",
-        "remarks": "S+P · Coming with sibling", "phone": "+60120000009",
+        "remarks": "S+P · Coming with sibling", "phone": "+60120000009", "is_off_day": False,
     }
     assert body["undated_requests"] == 1
 

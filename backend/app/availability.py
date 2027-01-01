@@ -13,17 +13,11 @@ from dataclasses import dataclass
 from datetime import date, time
 
 from .clinic_rules import ClinicRules
+from .note_rules import SLOT_MINUTES, get_note_rules
 
-SLOT_MINUTES = 30
 # 和 SQL 一样只认这两个状态为"不占位"（SQL Server 比较不分大小写）
 IGNORED_STATUSES = {"canceled", "postpone"}
 _SLOT_PATTERN = re.compile(r"[0-2][0-9]:[0-5][0-9]")
-_DIGIT_HR = re.compile(r"[0-9]HR")
-
-# 时长写法（W17、W23、W24）：先判断长的，再判断短的；xxMIN 一律当 1 格
-_DUR_4 = ("2HOUR", "2HR")
-_DUR_3 = ("1.5HOUR", "1.5HR", "1.5H)", "1.30HOUR", "1HOUR30", "1HOURS30", "1HR30")
-_DUR_2 = ("1HOUR", "1HR", "(1H)")
 
 
 @dataclass(frozen=True)
@@ -109,21 +103,6 @@ class DayAvailability:
         return self.day_status == "OK"
 
 
-def normalize_remarks(remarks: str | None) -> str:
-    """Remarks 转大写、去掉空格、Tab 和 *（和 SQL 的 R 一样）。"""
-    return (remarks or "").replace(" ", "").replace("\t", "").replace("*", "").upper()
-
-
-def duration_slots(r: str) -> int:
-    if any(p in r for p in _DUR_4):
-        return 4
-    if any(p in r for p in _DUR_3):
-        return 3
-    if any(p in r for p in _DUR_2):
-        return 2
-    return 1
-
-
 def parse_slot(time_slot: str | None) -> int | None:
     """"HH:MM" → 分钟数；00:00 和格式不对的 → None。"""
     s = (time_slot or "").strip()
@@ -136,19 +115,17 @@ def parse_slot(time_slot: str | None) -> int | None:
 
 
 def parse_appointment(a: GpisAppointment, clinic_contact_id: int) -> ParsedAppointment:
-    r = normalize_remarks(a.remarks)
-    dur = duration_slots(r)
+    notes = get_note_rules()
     return ParsedAppointment(
         appointment_id=a.appointment_id,
         time_slot=a.time_slot,
         slot=parse_slot(a.time_slot),
         status=a.status,
         is_placeholder=a.contact_id == clinic_contact_id,
-        # OFF DAY：任何联系人、任何时段（包括 00:00），去掉空格后含 OFFDAY（C5）
-        is_off_day="OFFDAY" in r,
-        dur_slots=dur,
-        # 有 HOUR / HR 字样但看不懂 → 当天转人工
-        hour_unparsed=dur == 1 and ("HOUR" in r or _DIGIT_HR.search(r) is not None),
+        # OFF DAY：任何联系人、任何时段（包括 00:00）都算（C5）
+        is_off_day=notes.is_off_day(a.remarks),
+        dur_slots=notes.duration_slots(a.remarks),
+        hour_unparsed=notes.length_is_unclear(a.remarks),
     )
 
 

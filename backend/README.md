@@ -13,6 +13,7 @@
 | 文件 | 内容 |
 |---|---|
 | `app/clinic_rules.py` | 诊所设置在程序里的样子（`ClinicRules`）；设置本身存在 PostgreSQL |
+| `clinic/note_rules.toml`（模板）、`app/note_rules.py` | 员工在 GPiS Remarks 的写法（`OFF DAY`、`1 HOUR`、`ISSUE D`、`*C`，D89）：每间诊所不一样，改文件、重开就好，不用改程序。真的用的是 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动时从模板复制）；`python -m app.note_rules` 检查、印出「备注 → 结果」 |
 | `app/availability.py` | 空档计算（= SQL 第 3–7 节），不连接数据库；本系统 `PENDING` 的请求也算占用（A8，Phase 6a-2a） |
 | `app/gpis.py` | 读 `Tbl_CAH_Appointment`：只有一条 `SELECT`；数据库名字不是 `GPIS_EXPECTED_DATABASE` 就拒绝 |
 | `app/main.py` | API 入口：`GET /availability`、`GET /health`，加上 `app/api/` 的 Admin API |
@@ -1360,3 +1361,38 @@ npm run build                 # ✓ built
   没有消息时写在哪里；`npm test` → 66 passed（边打边变、旧的那段话换掉不会出现两次、没有消息、和后端一样的整理）；
   headless Chromium 1366 / 400 宽：预览最后是 `See you!` + 空一行 + 打的两行。
 
+## 备注写法的文件（D89–D92）
+
+Remarks 的写法在 `C:\ProgramData\Chatbot\note_rules.toml`（第一次启动从 `clinic/note_rules.toml` 复制）。没有改表。GitHub 每个 PR 会在 Windows 上测：复制到 ProgramData、记事本的 BOM、写错时用上一份、全部 `pytest`。下面是 GitHub 测不到的：真的画面、真的 `GPiS_Dev`。
+
+### 完成的条件（在开发电脑上测试，Windows PowerShell，`backend` 里、venv 启用中）
+
+1. 检查文件：
+   ```powershell
+   python -m app.note_rules
+   ```
+   → 第一行是 `File: C:\ProgramData\Chatbot\note_rules.toml`，最后一行 `[OK] All 42 examples are as expected.`
+2. `GPiS_Dev` 的备注读成什么（只有数目和 AppointmentID，没有名字、号码、Remarks，可以贴给 AI）：
+   ```powershell
+   python -m app.reminders_cli --note-rules 2026-07-01 2026-09-28
+   ```
+   *All* = 全部，*Live* = Status 不是 `Canceled` / `Postpone`（会占时段的）。看三样：
+   - `held`、`unclear` 有没有其实是平常 30 分钟的：拿几个 ID 在 GPiS 看 Remarks；最后一行列出看不懂的是哪几种写法。
+   - `held: only some codes marked`：几个代码只有一部分写了 `*C`（D91 的新规则）。
+   - `cancelled` 的 *Live*：Remarks 写取消、Status 没改，还占着时段的；`off day` 的数目。
+   没有规则认得的备注一律算 `30 min`，写法没见过的会藏在里面。把可疑的写法列出来（一年；D92）：
+   ```powershell
+   python -m app.reminders_cli --note-spellings 2025-09-29 2026-09-28
+   ```
+   只印固定的字和数字，其他的字只留第一个字母（`1 H***`），名字不会印出来，可以贴给 AI。最后加 `--show-words` 会印出完整的字：只在自己的萤幕看，不要贴给 AI。
+3. 真的提醒会留住、会放行（以前的日期也可以）：在第 2 项的 `held`、`ready` 各选一个 `Confirmed` 的 ID，用它的预约日期跑：
+   ```powershell
+   python -m app.reminders_cli 2026-09-28
+   ```
+   → `held` 的在 `NEEDS_STAFF`，原因有 `Lab work not marked as arrived (*C)`；`ready` 的没有这个原因。
+4. 红色提示：先照平常启动 Admin API 和网页、登入一次，停下 Admin API，再
+   ```powershell
+   notepad C:\ProgramData\Chatbot\note_rules.toml      # 第一个 minutes = 60 改成 45，存档
+   ```
+   → 再启动 Admin API：照样启动，视窗有 `Using the last good copy`，每一页上面有红色的 *The note rules file has a mistake*。
+5. 改回 `minutes = 60`、存档、重开 Admin API → 红色提示不见了。

@@ -4,6 +4,7 @@
 !backend/alembic.ini
 !backend/migrations
 !backend/app
+!backend/clinic
 !frontend
 frontend/node_modules
 frontend/dist

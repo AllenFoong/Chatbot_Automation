@@ -31,10 +31,10 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from .availability import duration_slots, normalize_remarks
 from .confirm import GpisChoice, gpis_choices, may_send
 from .confirming import confirm_choice, used_by
 from .db.models import AppointmentRequest, ClinicSettings, Customer, RequestStatus
+from .note_rules import get_note_rules
 from .reminders import CLINIC_TZ, ReminderAppointment, ReminderSource
 from .whatsapp import WhatsAppClient
 
@@ -104,7 +104,8 @@ def plan(
             and c.doctor_id == p.doctor_id.upper()
             and c.appointment_id not in used
             and has_treatment(remarks.get(c.appointment_id), p.service_code)
-            and duration_slots(normalize_remarks(remarks.get(c.appointment_id))) == max(p.duration_minutes // 30, 1)
+            and not get_note_rules().says_cancelled(remarks.get(c.appointment_id))
+            and get_note_rules().duration_slots(remarks.get(c.appointment_id)) == max(p.duration_minutes // 30, 1)
         ]
 
     wanted: dict[int, int] = defaultdict(int)           # 一个 GPiS 预约对得上几个请求

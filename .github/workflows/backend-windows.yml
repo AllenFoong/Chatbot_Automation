@@ -1,0 +1,66 @@
+# 后端在真的 Windows 上跑（诊所的电脑是 Windows）：全部测试 + 备注写法的文件（D91）。只有假资料，没有 GPiS。
+name: Backend on Windows
+
+on:
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend-windows.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell          # Windows PowerShell 5.1，和诊所的电脑一样
+        working-directory: backend
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-lock.txt -r requirements-dev.txt
+
+      - name: Note rules file in ProgramData, Notepad BOM, last good copy
+        run: |
+          $ErrorActionPreference = "Stop"
+          $file = "C:\ProgramData\Chatbot\note_rules.toml"
+          $load = "from app.note_rules import get_note_rules, note_rules_problem as p; print(get_note_rules().describe('1 HOUR'), '|', p())"
+          function Load { $out = python -c $load; if ($LASTEXITCODE) { throw "load failed" }; Write-Host $out; $out }
+
+          if (Test-Path $file) { throw "already there" }
+          if ((Load) -ne "60 min | None") { throw "first start" }
+          if (-not (Test-Path $file)) { throw "not copied to ProgramData" }
+
+          # Windows PowerShell 的 UTF8 会加 BOM，和旧的记事本一样
+          (Get-Content $file) | Set-Content $file -Encoding UTF8
+          if ([IO.File]::ReadAllBytes($file)[0] -ne 0xEF) { throw "no BOM, test is wrong" }
+          python -m app.note_rules
+          if ($LASTEXITCODE) { throw "file with BOM is refused" }
+          if ((Load) -ne "60 min | None") { throw "BOM" }
+
+          (Get-Content $file) -replace '^minutes = 60$', 'minutes = 45' | Set-Content $file -Encoding UTF8
+          if ((Load) -notlike "60 min | *minutes = 45*") { throw "last good copy is not used" }
+          Remove-Item C:\ProgramData\Chatbot -Recurse
+
+      - name: Tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres:root@localhost:5432/chatbot_test
+          PGPASSWORD: root
+        run: |
+          $service = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $service.Name -StartupType Manual
+          Start-Service $service.Name
+          & "$env:PGBIN\createdb.exe" -h localhost -U postgres chatbot_test
+          if ($LASTEXITCODE) { throw "createdb failed" }
+          python -m pytest -q

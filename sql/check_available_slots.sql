@@ -100,6 +100,8 @@ WHERE a.AppointmentDate >= @Date
   AND a.DoctorID = @DoctorID
   AND ISNULL(a.Status, N'') NOT IN (N'Canceled', N'Postpone');
 
+-- 下面的写法是 Phase 1 的，没有跟着 backend/clinic/note_rules.toml 改（D90）：
+-- 11 HR、12 HOUR 这里当成 1 hour、2 hour，1H、1.5H、HALF HOUR 这里不认得。对照结果不一样时先看是不是这些写法
 -- OFF DAY：任何联系人、任何时段（包括 00:00），去掉空格后含 OFFDAY（C5；OFF SUNDAY 不算）
 UPDATE @Appt SET IsOffDay = CASE WHEN R LIKE N'%OFFDAY%' THEN 1 ELSE 0 END;
 

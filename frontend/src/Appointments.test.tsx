@@ -21,6 +21,7 @@ function row(key: string, overrides: Partial<AppointmentRow> = {}): AppointmentR
     doctor_name: "PHANG",
     status: "Confirmed",
     remarks: "S+P (P)",
+    is_off_day: false,
     phone: "012-000 0001",
     ...overrides,
   };
@@ -173,7 +174,7 @@ it("goes to a day from the chart of several days", async () => {
 });
 
 it("leaves to-dos and off days out of the chart, and stretches it for early or late times", () => {
-  expect([row("a", { time: "00:00" }), row("b", { remarks: "OFF DAY" }), row("c", { status: "Postpone" }), row("d", { time: null })].some(isPatient)).toBe(false);
+  expect([row("a", { time: "00:00" }), row("b", { remarks: "OFF DAY", is_off_day: true }), row("c", { status: "Postpone" }), row("d", { time: null })].some(isPatient)).toBe(false);
   expect(chartColumns([], today, today)).toHaveLength(16);
   const late = chartColumns([row("a", { time: "08:30" }), row("b", { time: "17:15" })], today, today);
   expect([late[0]!.key, late.at(-1)!.key]).toEqual(["08:30", "17:00"]);

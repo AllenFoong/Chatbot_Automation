@@ -26,6 +26,7 @@ from .db.rules import RulesNotConfigured, load_clinic_rules
 from .db.session import get_session
 from .frontend_files import frontend_dist, mount_frontend
 from .gpis import AppointmentSource, GpisReader, WrongDatabaseError
+from .note_rules import get_note_rules
 from .reminder_demo import DemoReminderSource
 
 log = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ async def lifespan(_: FastAPI):
 
     AUTO_CONFIRM_LOOP=off 可以关掉这个背景（测试用）。webhook 小程序（webhook_main.py）没有这个背景。
     """
+    get_note_rules()          # 设置文件有错、又没有上一份可以用：现在就停（D90）
     loop = None
     if os.environ.get("AUTO_CONFIRM_LOOP", "on").strip().lower() != "off":
         loop = auto_confirm.Loop()

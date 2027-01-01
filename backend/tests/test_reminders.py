@@ -1,5 +1,6 @@
 """提醒名单（app/reminders.py）：全部是假名字、假号码。规则见 docs/architecture.md 8.3、D41、D49–D51。"""
 
+import re
 from collections import namedtuple
 from dataclasses import replace
 from datetime import date
@@ -8,8 +9,9 @@ import pytest
 
 from app.gpis import GpisReader, missing_columns
 from app.reminder_demo import DemoReminderSource
+from app.note_rules import get_note_rules
 from app.reminders import (
-    PhoneKind, ReminderAppointment, ReminderText, build_reminder_list, clinic_today, lab_work_not_arrived,
+    PhoneKind, ReminderAppointment, ReminderText, build_reminder_list, clinic_today,
     phone_kind, reminder_dates,
 )
 from app.reminders_cli import summary
@@ -136,7 +138,9 @@ def test_closed_status_is_not_an_appointment():
     ("VENEER 11 21", True),
     ("VENEERS *C", False),
     ("*C ISSUE CROWN", True),        # *C 要在代码后面
-    ("ISSUE CROWN *c", True),        # 一定是大写 *C（W47）
+    ("ISSUE CROWN *c", False),       # 大小写都可以（D90）
+    ("ISSUE CROWN *C/UP", True),     # C/UP 是疗程，不是 *C
+    ("ISSUE DENTURE AFTER 2 WEEKS", True),
     ("ISSUE CROWN *CROWN", True),
     ("SOFT TISSUE CHECK", False),    # TISSUE 不是 ISSUE
     ("RCT (C) 36,SC 36 (P)", False), # (C) 是以前的医生，不是 *C
@@ -148,7 +152,51 @@ def test_closed_status_is_not_an_appointment():
     (None, False),
 ])
 def test_lab_work_needs_star_c(remarks, not_arrived):
-    assert lab_work_not_arrived(remarks) is not_arrived
+    assert get_note_rules().lab_work_not_arrived(remarks) is not_arrived
+
+
+def test_cancelled_only_in_the_remarks_needs_staff():
+    """Status 还是 Confirmed：可能真的取消，也可能已经改期 → 不自动提醒，交给员工（D90）。"""
+    r = build(appt("10:00", remarks="S+P CNL"))
+    assert not r.ready and r.needs_staff[0].problems == ("Remarks say cancelled or no show",)
+
+
+def test_note_rules_summary_has_no_patient_data():
+    from app.reminders_cli import note_rules_summary
+
+    out = "\n".join(note_rules_summary([
+        appt("10:00", remarks="ISSUE CROWN SECRET"), appt("11:00", remarks="ISSUE CROWN *C, MMR 1 HOUR"),
+        appt("12:00", remarks="MMR *C"), appt("13:00", remarks="SECRET 11 HR 0123456"),
+        appt("14:00", remarks="CANCELLED"), appt("15:00", remarks="CANCELLED", status="Canceled"),
+        appt("16:00", remarks="secret 1 hour 36 012-3456789"),
+    ]))
+    for result, n, live in [("held", 2, 2), ("held: only some codes marked", 1, 1), ("ready", 1, 1), ("unclear", 2, 2),
+                            ("cancelled", 2, 1), ("off day", 0, 0), ("60 min", 1, 1)]:
+        assert re.search(rf"^{result} +{n} +{live} ", out, re.M), (result, out)
+    assert "11 HR x1" in out and "1 HOUR 36 x1" in out
+    assert not re.search(r"secret|demo|012|345", out.split("Newest")[1], re.I)
+
+
+def test_note_spellings_finds_unknown_words_without_names():
+    from app.note_spellings import spellings_report
+
+    def found(*remarks, **kw):
+        out = spellings_report(get_note_rules(), [appt(remarks=r, **kw) for r in remarks])
+        return {(ln[:9].strip(), ln[9:31].strip()) for ln in out[3:]}
+
+    assert found("RCT 90 MINS", "S+P 1 HUOR", "36 HENDERSON", "2 SLOTS", "LONG APPT") == {
+        ("length", "90 MINS"), ("length", "1 H***"), ("length", "2 SLOTS"), ("length", "LONG")}
+    assert found("ISSUE CR 36", "ISSUE SECRETNAME", "FIT CROWN") == {("lab", "ISSUE CR"), ("lab", "ISSUE S***"), ("lab", "FIT C***")}
+    assert found("ISSUE CROWN 36 C*", "MMR *SECRET") == {("mark", "C*"), ("mark", "*S***")}
+    assert found("CANCL", "RESCHNAME", "POSTPONE", "OFF", "DR ON LEAVE") == {
+        ("cancel", "CANCL"), ("cancel", "RESC***"), ("cancel", "POSTPONE"), ("off day", "OFF"), ("off day", "ON LEAVE")}
+    # 规则认得的、平常的、Status 已经取消的都不列
+    assert not found("1 HOUR", "1 JAM", "ISSUE I * C", "ISSUE CROWN *C", "CANCELLED", "OFF DAY", "C/UP (P) 36", "RCT (C) 36,SC 36 (P)", "REMIND PT STO", "3 HOUR", "20MIN!!!", "1/2 HOUR")
+    assert not found("90 MINS", status="Canceled")
+    with_mark = spellings_report(get_note_rules(), [appt(remarks="ISSUE RETAINER *C")])[-1]
+    assert with_mark.split()[:5] == ["lab", "ISSUE", "RETAINER", "1", "1"]
+    shown = "\n".join(spellings_report(get_note_rules(), [appt(remarks="ISSUE SECRETNAME")], show=True))
+    assert "ISSUE SECRETNAME" in shown and "do not paste" in shown
 
 
 # ---------- 号码 ----------

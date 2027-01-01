@@ -9,10 +9,9 @@ from app.availability import (
     GpisAppointment,
     HeldRequest,
     check_available_slots,
-    duration_slots,
-    normalize_remarks,
 )
 from app.clinic_rules import ClinicRules
+from app.note_rules import get_note_rules
 from tests.rules import RULES
 
 TUE, WED, THU, FRI = date(2026, 9, 1), date(2026, 9, 2), date(2026, 9, 3), date(2026, 9, 4)
@@ -131,10 +130,12 @@ def test_t8_one_hour_blocks_two_slots():
     ("1 HOUR", 2), ("1HR", 2), ("SCALING (1H)", 2),
     ("1.5 HOUR", 3), ("1.30HOUR", 3), ("1 HOUR 30", 3), ("1HR30", 3),
     ("2 HOURS", 4), ("2HR", 4),
+    ("RCT 36 1 HOUR", 2), ("RCT 36,1HR", 2), ("*1 HOUR*", 2), ("1H", 2), ("1.5H", 3), ("1H30", 3),
+    ("11 HOUR", 1), ("11 HR", 1), ("11H", 1), ("11.30 HOUR", 1), ("12 HR", 1), ("36 1 HYGIENE", 1), ("HALF HOUR", 1),
     ("20MIN", 1), ("45 MIN", 1), ("S+P", 1), ("", 1),
 ])
 def test_duration_patterns(remarks, expected):
-    assert duration_slots(normalize_remarks(remarks)) == expected
+    assert get_note_rules().duration_slots(remarks) == expected
 
 
 def test_one_and_half_hour_blocks_three_slots():
@@ -177,6 +178,10 @@ def test_t10_clinic_placeholder_needs_review_and_not_counted():
 def test_unparsed_hour_needs_review():
     assert run(WED, "PHANG", [appt("10:00", "3 HOUR?")]).day_status == "NEEDS_REVIEW"
     assert run(WED, "PHANG", [appt("10:00", "2.5HR")]).day_status == "NEEDS_REVIEW"
+    for remarks in ("11 HOUR", "11 HR", "11H", "11.30 HOUR", "1 AND A HALF HOUR", "2 1/2 HOUR"):
+        assert run(WED, "PHANG", [appt("10:00", remarks)]).day_status == "NEEDS_REVIEW", remarks
+    for remarks in ("HALF HOUR", "S+P half an hour", "1/2 HOUR"):
+        assert run(WED, "PHANG", [appt("10:00", remarks)]).day_status == "OK", remarks
     assert run(WED, "PHANG", [appt("00:00", "HOUR")]).day_status == "OK"     # 00:00 不算
 
 

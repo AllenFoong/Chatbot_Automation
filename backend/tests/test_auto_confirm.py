@@ -62,7 +62,7 @@ def test_everything_the_same_is_confirmed():
 
 
 @pytest.mark.parametrize("change", [
-    {"slot": "12:00"}, {"doctor": "GOH"}, {"remarks": "C/UP (P)"}, {"remarks": "S+P 1 HOUR"},
+    {"slot": "12:00"}, {"doctor": "GOH"}, {"remarks": "C/UP (P)"}, {"remarks": "S+P 1 HOUR"}, {"remarks": "S+P CANCELLED"},
     {"status": "Canceled"}, {"contact": CLINIC}, {"day": FRI + timedelta(days=1)},
 ])
 def test_anything_different_waits_for_staff(change):
