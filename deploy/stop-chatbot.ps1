@@ -12,9 +12,10 @@ if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
     Stop-ScheduledTask -TaskName $name
 }
 
-# uvicorn：venv 的 python.exe 会再开一个真的 python.exe，两个的命令列都有 app.main:app 和 --port 8000
+# uvicorn：venv 的 python.exe 会再开一个真的 python.exe，两个的命令列都有 app.serve
+# （2027-01 之前的版本是 uvicorn … app.main:app … --port 8000，更新时也要停得了）
 $servers = @(Get-CimInstance Win32_Process -Filter "Name = 'python.exe'" |
-    Where-Object { $_.CommandLine -like "*uvicorn*app.main:app*--port 8000*" })
+    Where-Object { $_.CommandLine -like "*-m app.serve*" -or $_.CommandLine -like "*uvicorn*app.main:app*--port 8000*" })
 foreach ($s in $servers) { Stop-Process -Id $s.ProcessId -Force -ErrorAction SilentlyContinue }
 
 # 等 port 8000 空出来（最多 10 秒）

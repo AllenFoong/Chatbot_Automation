@@ -1,14 +1,16 @@
-﻿# 电脑 B：登入 Windows 时由「工作排程器」执行（install-autostart.ps1 设定的，docs/deploy-pc-b.md 第 6 步）。
+﻿# 跑本系统的电脑（B；换成 A 当主机之后是 A，docs/deploy-pc-a.md）：登入 Windows 时由「工作排程器」执行
+# （install-autostart.ps1 设定的，docs/deploy-pc-b.md 第 6 步）。
 #
 # 1. 先备份本系统的 PostgreSQL（每次开机一份，留最新的 14 份，超过 30 天的也删）；备份失败也照样启动
 # 2. 备份成功才清理：删掉预约日期过了 90 天的提醒，只留每天的数目（python -m app.retention，A10、D67）；
 #    清理失败也照样启动
-# 3. 启动 uvicorn：只听 127.0.0.1（只有电脑 B 自己打得开，D62），不印每个网址（--no-access-log）。
+# 3. 启动 uvicorn（python -m app.serve）：平常只听 127.0.0.1（只有这台电脑自己打得开，D62）；.env 有 LAN_CLIENTS 时
+#    用 https 开放给写出来的电脑（D93）。不印每个网址。
 #    停了就等 1 分钟再开，最多重开 3 次（自己重开：程序停了，工作排程器的「失败时重新启动」不一定会重开）
 #
 # 停下本系统：stop-chatbot.ps1（只 Stop-ScheduledTask 的话，uvicorn 可能还在跑）。
 # 日志：%LOCALAPPDATA%\Chatbot\logs\。程序日志不记消息内容和电话号码（D38）。
-# 备份：%LOCALAPPDATA%\Chatbot\backup\。里面有病人的名字、号码（reminders 表），只留在电脑 B，
+# 备份：%LOCALAPPDATA%\Chatbot\backup\。里面有病人的名字、号码（reminders 表），只留在这台电脑，
 #       不要复制到 USB、网盘、WhatsApp（规则 4）。超过 30 天的删掉：里面还有已经清理掉的旧提醒（A10）。
 
 $app = Join-Path $env:LOCALAPPDATA "Chatbot"
@@ -87,9 +89,9 @@ for ($run = 1; $run -le 4; $run++) {
     Get-ChildItem $logs -Filter "uvicorn-*.log" | Where-Object Name -match '^uvicorn-\d{8}-\d{6}\.log$' |
         Sort-Object Name -Descending | Select-Object -Skip 13 | Remove-Item
     $uvicornLog = Join-Path $logs "uvicorn-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
-    Note "uvicorn 启动：http://127.0.0.1:8000（日志 $(Split-Path $uvicornLog -Leaf)）"
+    Note "uvicorn 启动：port 8000（日志 $(Split-Path $uvicornLog -Leaf)）"
     $server = Start-Process $python -Wait -PassThru -NoNewWindow `
-        -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--no-access-log" `
+        -ArgumentList "-m", "app.serve" `
         -RedirectStandardError $uvicornLog -RedirectStandardOutput (Join-Path $logs "uvicorn-stdout.log")
     Note "uvicorn 停了（exit code $($server.ExitCode)）"
     if ($run -lt 4) { Start-Sleep -Seconds 60 }
