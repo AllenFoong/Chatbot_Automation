@@ -16,7 +16,7 @@ function Invoke-Step([scriptblock]$body) {
         Write-Host "拍下这个画面给 Claude（上面没有病人资料）。"
         $stepExit = 1
     }
-    if (-not $env:SWITCH_NO_PAUSE) { Write-Host ""; Read-Host "按 Enter 关掉 (press Enter to close)" | Out-Null }
+    if (-not $env:SWITCH_NO_PAUSE -and -not $Quiet) { Write-Host ""; Read-Host "按 Enter 关掉 (press Enter to close)" | Out-Null }
     exit $stepExit
 }
 
@@ -84,4 +84,28 @@ function Add-TrustedCertificate($cert, [string]$location = "CurrentUser") {
         }
     } finally { $store.Close() }
     Good "这台电脑信任 A 的证书了"
+}
+
+# ---------- 电脑 A：启动、防火墙（$Root 是各个程序自己的参数）----------
+$task = "Chatbot_Automation"
+
+function Restart-System { & (Join-Path $Root "deploy\stop-chatbot.ps1"); Start-ScheduledTask -TaskName $task }
+
+function Set-Firewall([string]$ip) {
+    $script = Join-Path $Root "deploy\open-for-pc-b.ps1"
+    $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole("Administrators")
+    if ($admin) { & $script -ClientIP $ip; return }
+    Write-Host "  Windows 会问要不要让 PowerShell 改这台电脑：按 Yes（是）。"
+    $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList `
+        "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -ClientIP $ip"
+    if ($p.ExitCode -ne 0) { throw "防火墙没有设好。" }
+}
+
+# 等系统启动：回 A 的证书；等不到回 $null
+function Wait-System([string]$address) {
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Seconds 3
+        try { $live = Get-ServerCertificate $address; if ($live) { return $live } } catch { }
+    }
+    return $null
 }

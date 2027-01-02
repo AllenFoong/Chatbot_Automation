@@ -94,6 +94,36 @@ Check (-not ($out -match "60123456789|60198765432|Demo Patient")) "no phone numb
 Push-Location "$A\backend"; .\.venv\Scripts\python.exe "$PSScriptRoot\seed.py" . check; $ok = $LASTEXITCODE -eq 0; Pop-Location
 Check $ok "everything from B is on A"
 
+Write-Host "`n===== Fix ====="
+function Get-ServerId { return (Get-NetTCPConnection -LocalPort 8000 -State Listen).OwningProcess }
+$id = Get-ServerId
+$out = Run "fix.ps1" @("-Root", $A)
+Check ($out.Contains("ALL OK") -and (Get-ServerId) -eq $id) "A is fine: nothing is restarted"
+$desktop = [Environment]::GetFolderPath("Desktop")
+Check ((Test-Path "$desktop\Clinic Admin - Fix.lnk") -and (Test-Path "$env:LOCALAPPDATA\Chatbot\fix\Fix_Clinic-Admin.cmd")) "shortcut on the desktop"
+$out = Run "fix.ps1" @("-Address", $ip)
+Check ($out.Contains("PC B") -and $out.Contains("ALL OK")) "B is fine"
+
+& "$A\deploy\stop-chatbot.ps1"
+$out = Run "fix.ps1" @("-Address", $ip) 1
+Check ($out.Contains("连不到 A") -and $out.Contains("打：  $ip")) "A is off: B says what to do on A"
+Get-Service postgresql* | Where-Object Status -eq "Running" | Stop-Service -Force
+Remove-NetFirewallRule -DisplayName Chatbot_Automation
+$out = Run "fix.ps1" @("-Root", $A)
+Check (($out -split "修好了").Count -eq 4 -and $out.Contains("ALL OK")) "A: database, system and firewall are repaired"
+Check ((Get-NetFirewallRule -DisplayName Chatbot_Automation | Get-NetFirewallAddressFilter).RemoteAddress -eq $pcB) "firewall: only PC B again"
+
+$newB = if ($pcB -eq "$net.250") { "$net.252" } else { "$net.250" }
+$out = Run "fix.ps1" @("-Root", $A, "-ClientIP", $newB, "-TrustStore", "LocalMachine")
+Check ((Get-NetFirewallRule -DisplayName Chatbot_Automation | Get-NetFirewallAddressFilter).RemoteAddress -eq $newB) "B has a new IP: firewall"
+Check (@(Select-String "$A\backend\.env" -Pattern "^LAN_CLIENTS=$newB$").Count -eq 1 -and [IO.File]::ReadAllText("$A\backend\.env").Contains("测试诊所")) "B has a new IP: .env"
+# 捷径点的是装好的那一份
+$env:Path = ($path -split ";" | Where-Object { $_ -and -not (Test-Path (Join-Path $_ "wt.exe") -ErrorAction SilentlyContinue) -and $_ -notlike "*WindowsApps*" }) -join ";"
+$out = (cmd.exe /c "`"$env:LOCALAPPDATA\Chatbot\fix\Fix_Clinic-Admin.cmd`"") -join "`n"
+$env:Path = $path
+Write-Host $out
+Check ($out.Contains("PC B")) "the installed copy runs"
+
 Write-Host "`n===== 4. B stop ====="
 # A、B 是同一台，A 占着 port 8000：这里只能走到「旧系统还在跑」，捷径要在诊所看
 $out = Run "b-stop.ps1" @("-Address", $ip, "-Yes") 1

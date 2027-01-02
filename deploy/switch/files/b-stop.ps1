@@ -1,7 +1,6 @@
 ﻿# 第 4 步，电脑 B：停掉 B 的旧系统，桌面放 A 的捷径（D95）。旧的程序和数据库不删，要退回时用。
 param([string]$Root = "C:\Chatbot_Automation", [string]$Address, [switch]$Yes, [switch]$Force)
 . (Join-Path $PSScriptRoot "common.ps1")
-$task = "Chatbot_Automation"
 
 Invoke-Step {
     Title "第 4 步：停掉电脑 B 的旧系统 (PC B)"

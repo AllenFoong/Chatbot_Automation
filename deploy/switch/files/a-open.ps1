@@ -2,9 +2,8 @@
 # 出错会把 .env 放回原来的样子，A 照旧只有自己打得开。可以重跑（B 的 IP 改了、名字打错）。
 # 不碰 GPiS、SQL Server，不重开电脑。
 param([string]$Root = "C:\Chatbot_Automation", [string]$ClientIP, [string]$Name, [string]$NameEn, [string]$Branch,
-      [switch]$Yes, [string]$TrustStore = "CurrentUser")
+      [switch]$Yes, [switch]$Quiet, [string]$TrustStore = "CurrentUser")
 . (Join-Path $PSScriptRoot "common.ps1")
-$task = "Chatbot_Automation"
 
 function Ask([string]$label, [string]$given, [string]$key, [string[]]$lines) {
     if ($given) { return $given }
@@ -16,18 +15,6 @@ function Ask([string]$label, [string]$given, [string]$key, [string[]]$lines) {
         if (-not $answer) { $answer = $old }
         if ($answer -match '["\\$]') { Bad '不能有 " \ $ 这几个符号' } elseif ($answer) { return $answer }
     }
-}
-
-function Restart-System { & (Join-Path $Root "deploy\stop-chatbot.ps1"); Start-ScheduledTask -TaskName $task }
-
-function Set-Firewall([string]$ip) {
-    $script = Join-Path $Root "deploy\open-for-pc-b.ps1"
-    $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole("Administrators")
-    if ($admin) { & $script -ClientIP $ip; return }
-    Write-Host "  Windows 会问要不要让 PowerShell 改这台电脑：按 Yes（是）。"
-    $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList `
-        "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -ClientIP $ip"
-    if ($p.ExitCode -ne 0) { throw "防火墙没有设好。" }
 }
 
 Invoke-Step {
@@ -80,8 +67,7 @@ Invoke-Step {
         Write-Host ""
         Write-Host "  启动中，最多等 3 分钟…… 弹出 Windows 防火墙视窗的话按 Cancel（取消）。"
         Restart-System
-        $live = $null
-        for ($i = 0; $i -lt 60 -and -not $live; $i++) { Start-Sleep -Seconds 3; try { $live = Get-ServerCertificate $address } catch { } }
+        $live = Wait-System $address
         if (-not $live) { throw "系统没有启动。" }
         if ($live.Thumbprint -ne $expected.Thumbprint) { throw "port 8000 回的不是刚做的证书。" }
         Good "系统启动了：https://${address}:8000"
