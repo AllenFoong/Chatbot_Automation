@@ -1,0 +1,54 @@
+# 换机程序（deploy/switch，D95）在真的 Windows 上从头跑一次。只有假资料，没有 GPiS。
+name: Switch tool on Windows
+
+on:
+  push:
+    branches: ["claude/project-thread-gc8al9"]
+    paths: ["deploy/**", "backend/app/serve.py", "backend/app/make_cert.py", ".github/workflows/switch-windows.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["deploy/switch/**", "backend/app/serve.py", "backend/app/make_cert.py"]
+    types: [ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: switch-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell          # Windows PowerShell 5.1，和诊所的电脑一样
+    env:
+      PYTHONUTF8: "1"
+      PGPASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          cache: pip
+          cache-dependency-path: backend/requirements-lock.txt
+      - run: pip install -q -r backend/requirements-lock.txt
+      - name: PostgreSQL, PC A (this commit) and PC B (f287264)
+        run: |
+          $service = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $service.Name -StartupType Manual
+          Start-Service $service.Name
+          git archive --format=zip -o "$env:TEMP\a.zip" HEAD backend deploy
+          git archive --format=zip -o "$env:TEMP\b.zip" f287264 backend deploy
+          Expand-Archive "$env:TEMP\a.zip" C:\A
+          Expand-Archive "$env:TEMP\b.zip" C:\Chatbot_Automation
+      - name: Run the four steps
+        run: .\deploy\switch\test\run-on-windows.ps1
+      - name: Logs
+        if: failure()
+        run: Get-ChildItem "$env:LOCALAPPDATA\Chatbot\logs" -File | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Encoding UTF8 -Tail 15 }

@@ -17,13 +17,14 @@
 | [`frontend/README.md`](frontend/README.md) | Phase 4b：Admin Platform 网页（React + TypeScript）：安装、启动、测试清单；全部换成 shadcn/ui（D83）的测试清单；预约总览（D86）的测试清单；画面整理（D66）的测试清单；员工账号的删除和看密码的眼睛（D75）、*To tell patient* 弹出视窗的测试清单 |
 | [`docs/deploy-pc-b.md`](docs/deploy-pc-b.md) | 5b 试跑：装到柜台电脑 B（要准备什么、安装、自动启动、备份、检查、先在开发电脑演练和记录、更新、还原备份）；脚本在 `deploy/` |
 | [`docs/pc-b-checklist.md`](docs/pc-b-checklist.md) | 去诊所装电脑 B 的打勾清单：出发前、传档案（Google Drive，不用 USB）、到了先看先问、B 和 A 的步骤和时间、B 不合要求 / 连不上 A 怎么办、离开前 |
+| [`docs/deploy-pc-a.md`](docs/deploy-pc-a.md) | 电脑 A 当主机、B 用浏览器打开（D94）：先看 A 够不够、安装、https 证书和防火墙、B 怎么换过去、退回和移除 |
 | [`docs/online-test.md`](docs/online-test.md) | 线上测试版（Render + Neon，D87）：只用浏览器的部署步骤、免费版的限制、有问题时怎么办；只有假资料 |
 
 开始新 session 时先读这四个文件。
 
 ## 必须遵守的规则
 
-1. **绝不在主机（诊所生产环境）上做测试**。主机上只允许只读查询和 `BACKUP ... WITH COPY_ONLY`。（例外：诊所同意建一个只读的 SQL 帐号，做法见 `docs/decisions.md` D52）
+1. **绝不在主机（诊所生产环境）上做测试**。主机上只允许只读查询和 `BACKUP ... WITH COPY_ONLY`。（例外：诊所同意建一个只读的 SQL 帐号，做法见 `docs/decisions.md` D52；诊所同意之后本系统可以装在主机，照 `docs/deploy-pc-a.md`，D94）
 2. **所有开发和测试都在自己电脑上的 `GPiS_Dev` 测试数据库进行。**
 3. 第一阶段对 GPiS **只读，不写入**。
 4. **病人资料不能进入仓库、GitHub、AI 对话或云端。** 只处理表结构、设置表和统计数字；云端测试用假数据。截图也一样：先遮住病人名字、HP No、NRIC。
@@ -145,6 +146,9 @@
 - [x] 电脑 B 更新到 `f287264`（2026-11-14，D82 + D83，改表 `0007` → `0008`；记录在 `docs/deploy-pc-b.md` 第 11 节）：第一次开成 Command Prompt、第一次解压的是旧版（没有 `0008`，数据库没动）→ 用 PowerShell、`chatbot-f287264.zip` 重做 → `0008 (head)`；10-28 的 `0007 (head)` 也确认了；`start.log`、`--check-gpis` 正常，网页 7 项全部对、`.old` 删了；第 9 节加了：只用 PowerShell、zip 写完整档名、解压后看 `VERSION.txt`、改表要看到 `Running upgrade`
 - [x] 预约总览页面 *Appointments*（D86，开发者 2026-12-24 要的）：像 GPiS 那样的表格，只用来看；GPiS 的预约 + 本系统待确认的请求；日期、状态、医生、搜寻、排序；`GET /api/appointments` 用提醒同一条只读 SELECT，没有改表、不用改主机 A 的帐号；云端 `pytest` 585 个、Vitest 78 个，headless Chromium 用假资料点过；要在开发电脑照 `frontend/README.md`「预约总览（D86）」测 8 项
 - [x] 预约总览的新外观 + Admin Platform 换成天蓝色（D88，2026-12-26，开发者看预览选的）：玻璃卡片、波浪图、React Bits 的 Scanner 背景（动大约 10 秒就停）；没有新套件、没有改后端；云端 Vitest 82 个，headless Chromium 用假资料点过
+- [x] 电脑 A 当主机、B 用浏览器打开（D94，2027-01-01）的程序、安装包、步骤：`app/serve.py`、`make_cert.py`、`no_wa.py`、`deploy/open-for-pc-b.ps1`、`trust-pc-a.ps1`；没有改表；云端 `pytest` 623 个，Chromium 经 https 登录过；2027-01-02 诊所同意，A 装好了（只有 A 自己打得开，记录在 `docs/deploy-pc-a.md` 第 10 节），**B 还没换过去**
+- [x] 换机程序 `deploy/switch/`（D95，2027-01-02）：连点 4 个档案把 B 换到 A，设定、NO WA、发过的提醒自动抄；没有改表；GitHub 的 Windows 上用假资料从头跑过；2027-01-02 在诊所用到第 3 步，B 打得开 A；B 的旧系统停了没有，还没回报
+- [x] 「打不开就点这个」`deploy/switch/Fix_Clinic-Admin.cmd`（D96，2027-01-02）：A、B 同一个，自己检查、能修的自己修；GitHub 的 Windows 上把数据库、程序、防火墙弄坏再修好过；还没在诊所用过
 
 ## 下一步
 
