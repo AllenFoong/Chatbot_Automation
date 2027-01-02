@@ -91,6 +91,7 @@ Invoke-Step {
     powercfg.exe /change standby-timeout-ac 0
     if ($LASTEXITCODE) { Bad "睡眠要自己设成「永不」：设定、系统、电源" } else { Good "接电源时不会睡眠" }
 
+    if ($Quiet) { return }
     Title "完成。到电脑 B 跑第 3 步，要打这个 (go to PC B, step 3)"
     Write-Host ""
     Write-Host "     配对码 (pair code) :  $(Get-PairCode $expected)" -ForegroundColor Green
